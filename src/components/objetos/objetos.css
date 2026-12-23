@@ -2,6 +2,7 @@
 .vareta {
   --lamina: 16px;
   --punho: 62px;
+  position: relative;
   min-width: 0;
   container-type: inline-size;
 }
@@ -92,20 +93,45 @@
   }
 }
 
-/* em largura estreita os nomes se alternam em duas linhas */
-@container (max-width: 26rem) {
+.vareta-resumo {
+  display: none;
+  margin-top: 0.375rem;
+  font-size: 0.875rem;
+  color: var(--color-apoio);
+}
+
+.vareta-resumo strong {
+  font-weight: 600;
+  color: var(--color-tinta);
+}
+
+/* no celular os cinco nomes não cabem lado a lado: fica só a etapa atual, por extenso
+   (a lista continua disponível para leitor de tela) */
+@media (max-width: 479px) {
   .vareta-etapas {
-    font-size: 0.75rem;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 
-  .vareta-etapas li {
-    display: flex;
-    justify-content: center;
-    white-space: nowrap;
+  .vareta-resumo {
+    display: block;
+  }
+}
+
+@container (max-width: 24rem) {
+  .vareta-etapas {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 
-  .vareta-etapas li:nth-child(even) {
-    padding-top: 1.2em;
+  .vareta-resumo {
+    display: block;
   }
 }
 
