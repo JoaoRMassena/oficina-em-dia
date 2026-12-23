@@ -1,0 +1,155 @@
+/* Vareta de óleo: ponta à esquerda, punho à direita; o óleo cobre a lâmina da ponta até o nível. */
+.vareta {
+  --lamina: 16px;
+  --punho: 62px;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.vareta--curta {
+  --lamina: 10px;
+  --punho: 40px;
+}
+
+.vareta-haste {
+  display: flex;
+  align-items: center;
+}
+
+/* lâmina chata de aço, com a ponta afinada */
+.vareta-lamina {
+  position: relative;
+  flex: 1;
+  height: var(--lamina);
+  background: #b7c5c2;
+  box-shadow: inset 0 2px 0 #e3eae8, inset 0 -2px 0 #859c99;
+  clip-path: polygon(0 35%, 14px 0, 100% 0, 100% 100%, 14px 100%, 0 65%);
+}
+
+/* graduações finas gravadas na borda de baixo */
+.vareta-lamina::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 35%;
+  background: repeating-linear-gradient(90deg, transparent 0 calc(4% - 1px), rgb(11 42 46 / 0.35) calc(4% - 1px) 4%);
+}
+
+.vareta-oleo {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 1;
+  width: var(--nivel);
+  border-radius: 0 var(--lamina) var(--lamina) 0;
+  background: var(--color-zarcao-vivo);
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.3), inset 0 -3px 0 var(--color-zarcao);
+  transition: width 600ms cubic-bezier(0.3, 0.7, 0.2, 1);
+  animation: vareta-sobe 600ms cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+
+.vareta--curta .vareta-oleo {
+  box-shadow: inset 0 -2px 0 var(--color-zarcao);
+}
+
+.vareta-marca {
+  position: absolute;
+  inset-block: 0;
+  z-index: 2;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--color-petroleo);
+}
+
+.vareta-marca[data-banhada="true"] {
+  background: var(--color-superficie);
+}
+
+.vareta-punho {
+  flex: none;
+  width: var(--punho);
+  height: auto;
+  color: var(--color-petroleo);
+}
+
+.vareta-etapas {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 2px var(--punho) 0 0;
+  text-align: center;
+  font-size: 0.75rem;
+  line-height: 1.2;
+  color: var(--color-apoio);
+}
+
+.vareta-etapas [aria-current="step"] {
+  color: var(--color-tinta);
+  font-weight: 600;
+}
+
+@media (min-width: 640px) {
+  .vareta-etapas {
+    font-size: 0.875rem;
+  }
+}
+
+/* em largura estreita os nomes se alternam em duas linhas */
+@container (max-width: 34rem) {
+  .vareta-etapas {
+    font-size: 0.75rem;
+  }
+
+  .vareta-etapas li {
+    display: flex;
+    justify-content: center;
+    white-space: nowrap;
+  }
+
+  .vareta-etapas li:nth-child(even) {
+    padding-top: 1.2em;
+  }
+}
+
+@keyframes vareta-sobe {
+  from {
+    width: 0;
+  }
+}
+
+/* Etiqueta adesiva de para-brisa */
+.etiqueta {
+  --faixa: var(--color-petroleo);
+  position: relative;
+  width: 13.5rem;
+  max-width: 100%;
+  padding: 6px;
+  border: 1px solid var(--color-linha);
+  border-radius: 12px;
+  background: #fff;
+  transform: rotate(-2.5deg);
+}
+
+.etiqueta[data-vencida="true"] {
+  --faixa: #5f6b6d;
+  color: #4d595b;
+}
+
+/* canto descolando */
+.etiqueta::after {
+  content: "";
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 22px;
+  height: 22px;
+  border-top: 1px solid var(--color-linha);
+  border-left: 1px solid var(--color-linha);
+  border-top-left-radius: 8px;
+  background: linear-gradient(135deg, #dde4e2 50%, var(--fundo-atras, var(--color-superficie)) 50%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vareta-oleo {
+    animation: none;
+    transition: none;
+  }
+}

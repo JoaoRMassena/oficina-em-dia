@@ -16,6 +16,8 @@
     "test:rules:emulador": "npx -y firebase-tools@15 emulators:exec --project demo-oficina --only firestore \"npm run test:rules\""
   },
   "dependencies": {
+    "@fontsource/barlow": "^5.3.1",
+    "@fontsource/barlow-condensed": "^5.3.1",
     "firebase": "^13.4.0",
     "lucide-react": "^0.546.0",
     "react": "^19.0.1",
