@@ -38,7 +38,6 @@ export function useFichaDados(order: ServiceOrder, propConsulta: PublicConsulta 
       onVersions: (vs) => {
         setVersions(vs);
         if (vs.length > 0) {
-          setExpandedVersion((prev) => prev ?? vs[0].versionNumber);
         }
       },
       onDecisions: setDecisions,

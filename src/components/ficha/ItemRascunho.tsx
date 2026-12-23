@@ -39,38 +39,31 @@ export const ItemRascunho: React.FC<ItemRascunhoProps> = ({ item, onUpdate, onRe
   );
 
   return (
-    <tr>
-      <td className="py-2 px-3">
-        <select
-          aria-label="Tipo"
-          value={item.kind}
-          onChange={(e) => void onUpdate(item, { kind: e.target.value as ItemKind })}
-          className="px-2 py-1 text-xs border border-slate-200 rounded bg-white"
-        >
-          <option value="PECA">Peça</option>
-          <option value="SERVICO">Serviço</option>
-        </select>
-      </td>
-      <td className="py-2 px-3">
-        <input
-          type="text"
-          value={desc}
-          maxLength={VALIDATION_LIMITS.ITEM_DESC_MAX}
-          onChange={(e) => setDesc(e.target.value)}
-          onBlur={() => {
-            if (desc.trim() && desc.trim() !== item.description) {
-              void onUpdate(item, { description: desc.trim() });
-            }
-          }}
-          className="w-full px-2 py-1 text-sm border border-transparent hover:border-slate-200 focus:border-blue-600 rounded focus:outline-none"
-        />
-      </td>
-      <td className="py-2 px-3">
+    <li className="grid grid-cols-2 gap-2 py-3 sm:grid-cols-[8rem_minmax(0,1fr)_minmax(0,1fr)]">
+      <input
+        type="text"
+        aria-label="Descrição"
+        className="campo col-span-2 sm:col-span-3"
+        value={desc}
+        maxLength={VALIDATION_LIMITS.ITEM_DESC_MAX}
+        onChange={(e) => setDesc(e.target.value)}
+        onBlur={() => {
+          if (desc.trim() && desc.trim() !== item.description) void onUpdate(item, { description: desc.trim() });
+        }}
+      />
+      <select aria-label="Tipo" className="campo col-span-2 sm:col-span-1" value={item.kind} onChange={(e) => void onUpdate(item, { kind: e.target.value as ItemKind })}>
+        <option value="PECA">Peça</option>
+        <option value="SERVICO">Serviço</option>
+      </select>
+      <label className="rotulo flex items-center gap-1.5">
+        Qtd
         <input
           type="number"
           step="0.1"
           min="0.1"
           max="1000"
+          aria-label="Quantidade"
+          className="campo tabular-nums"
           value={qty}
           onChange={(e) => setQty(e.target.value)}
           onBlur={() => {
@@ -78,38 +71,36 @@ export const ItemRascunho: React.FC<ItemRascunhoProps> = ({ item, onUpdate, onRe
               void onUpdate(item, { quantity: parsedQty });
             }
           }}
-          className="w-full px-2 py-1 text-sm font-mono tabular-nums text-right border border-transparent hover:border-slate-200 focus:border-blue-600 rounded focus:outline-none"
         />
-      </td>
-      <td className="py-2 px-3">
+      </label>
+      <label className="rotulo flex items-center gap-1.5">
+        R$
         <input
           type="number"
           step="0.01"
           min="0"
+          aria-label="Preço unitário em reais"
+          className="campo tabular-nums"
           value={price}
           onChange={(e) => setPrice(e.target.value)}
           onBlur={() => {
-            if (unitPriceCents !== item.unitPriceCents) {
-              void onUpdate(item, { unitPriceCents });
-            }
+            if (unitPriceCents !== item.unitPriceCents) void onUpdate(item, { unitPriceCents });
           }}
-          className="w-full px-2 py-1 text-sm font-mono tabular-nums text-right border border-transparent hover:border-slate-200 focus:border-blue-600 rounded focus:outline-none"
         />
-      </td>
-      <td className="py-2 px-3 text-right font-mono tabular-nums font-medium text-slate-900 whitespace-nowrap">
-        {formatCurrencyBRL(previewTotal)}
-      </td>
-      <td className="py-2 px-2 text-right">
+      </label>
+      <div className="col-span-2 flex items-center justify-between sm:col-span-3">
         <button
           type="button"
           onClick={() => void onRemove(item.id)}
           disabled={removing}
           aria-label="Remover item"
-          className="p-1.5 text-slate-400 hover:text-red-600 rounded cursor-pointer"
+          className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 text-sm font-medium text-apoio hover:text-recusado"
         >
-          <Trash2 className="w-4 h-4" />
+          <Trash2 className="h-4 w-4" aria-hidden="true" />
+          Remover
         </button>
-      </td>
-    </tr>
+        <span className="font-semibold tabular-nums">{formatCurrencyBRL(previewTotal)}</span>
+      </div>
+    </li>
   );
 };
