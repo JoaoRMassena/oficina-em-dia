@@ -9,7 +9,6 @@ import {
   onSnapshot,
   query,
   serverTimestamp,
-  setDoc,
   updateDoc,
   where,
   writeBatch,
@@ -34,12 +33,12 @@ import {
   type TimelineEvent,
   type TimelineEventType,
   type VersionDecision,
-  type WorkshopProfile,
 } from '../types/workshop';
 import { toMillis } from './comum';
 import type { DraftItemInput } from './rascunho';
 
 export * from './rascunho';
+export * from './perfil';
 
 export interface CreateOrderInput {
   clientName: string;
@@ -49,58 +48,6 @@ export interface CreateOrderInput {
   vehicleYear: number;
   reportedIssue: string;
   diagnosis: string;
-}
-
-export function subscribeWorkshopProfile(
-  uid: string,
-  onData: (profile: WorkshopProfile | null) => void
-): Unsubscribe {
-  const path = `workshops/${uid}`;
-  return onSnapshot(
-    doc(db, 'workshops', uid),
-    (snap) => {
-      if (!snap.exists()) {
-        onData(null);
-        return;
-      }
-      onData(snap.data() as WorkshopProfile);
-    },
-    (error) => handleFirestoreError(error, OperationType.GET, path)
-  );
-}
-
-export async function saveWorkshopProfile(
-  uid: string,
-  workshopName: string,
-  neighborhood: string
-): Promise<void> {
-  const cleanName = workshopName.trim().slice(0, VALIDATION_LIMITS.WORKSHOP_NAME_MAX);
-  const cleanNeighborhood = neighborhood.trim().slice(0, VALIDATION_LIMITS.NEIGHBORHOOD_MAX);
-  if (cleanName.length < VALIDATION_LIMITS.WORKSHOP_NAME_MIN) {
-    throw new Error('O nome da oficina precisa ter pelo menos 2 caracteres.');
-  }
-
-  const path = `workshops/${uid}`;
-  try {
-    const ref = doc(db, 'workshops', uid);
-    const snap = await getDoc(ref);
-    if (snap.exists()) {
-      await updateDoc(ref, {
-        workshopName: cleanName,
-        neighborhood: cleanNeighborhood,
-        updatedAt: serverTimestamp(),
-      });
-    } else {
-      await setDoc(ref, {
-        ownerUid: uid,
-        workshopName: cleanName,
-        neighborhood: cleanNeighborhood,
-        updatedAt: serverTimestamp(),
-      });
-    }
-  } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, path);
-  }
 }
 
 export function subscribeWorkshopOrders(
