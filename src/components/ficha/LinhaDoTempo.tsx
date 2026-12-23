@@ -1,35 +1,30 @@
-import { formatDateTimeBR } from '../../types/workshop';
-import type { Ficha } from './useFicha';
+import { formatDateTimeBR, type TimelineEvent } from '../../types/workshop';
 
-export function LinhaDoTempo({ f }: { f: Ficha }) {
-  const { timeline } = f;
+export function Eventos({ eventos, quem }: { eventos: TimelineEvent[]; quem: (evento: TimelineEvent) => string }) {
   return (
-    <>
-          {/* Card C: Linha do tempo */}
-          <section className="bg-white border border-slate-200 rounded-xl p-5">
-            <h2 className="text-sm font-semibold text-navy-900 mb-3">Linha do tempo</h2>
-            {timeline.length === 0 ? (
-              <p className="text-xs text-slate-500">
-                Os registros de data e hora aparecem aqui a partir da publicação da v1.
-              </p>
-            ) : (
-              <ol className="space-y-3.5">
-                {timeline.map((evt) => (
-                  <li key={evt.id} className="pb-3 border-b border-slate-100 last:border-b-0 last:pb-0">
-                    <div className="flex items-center justify-between gap-2 text-xs text-slate-500 mb-0.5">
-                      <span className="font-medium text-slate-700">
-                        {evt.actorRole === 'CLIENTE' ? 'Cliente' : 'Oficina'}
-                      </span>
-                      <span className="font-mono tabular-nums">
-                        {formatDateTimeBR(evt.createdAt)}
-                      </span>
-                    </div>
-                    <p className="text-xs text-slate-800 leading-relaxed">{evt.description}</p>
-                  </li>
-                ))}
-              </ol>
-            )}
-          </section>
-    </>
+    <ol className="mt-3 border-l-2 border-[#9fb0ac]">
+      {eventos.map((evt) => (
+        <li key={evt.id} className="relative pb-4 pl-4 last:pb-0">
+          <span aria-hidden="true" className="absolute -left-[5px] top-2 h-2 w-2 rounded-full bg-petroleo" />
+          <p className="break-words leading-snug">{evt.description}</p>
+          <p className="text-sm text-apoio tabular-nums">
+            {quem(evt)}, {formatDateTimeBR(evt.createdAt)}
+          </p>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+export function LinhaDoTempo({ eventos }: { eventos: TimelineEvent[] }) {
+  return (
+    <section aria-labelledby="titulo-historico">
+      <h2 id="titulo-historico" className="titulo-secao">Histórico</h2>
+      {eventos.length === 0 ? (
+        <p className="mt-2 text-sm text-apoio">Os registros aparecem a partir da primeira publicação.</p>
+      ) : (
+        <Eventos eventos={eventos} quem={(e) => (e.actorRole === 'CLIENTE' ? 'Cliente' : 'Oficina')} />
+      )}
+    </section>
   );
 }

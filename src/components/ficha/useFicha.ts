@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { isExpired } from '../../domain/proposalPolicy';
 import {
   addDraftItem,
@@ -23,6 +23,8 @@ import {
   type PublicConsulta,
   type ServiceOrder,
 } from '../../types/workshop';
+import { criarTrava } from '../../domain/trava';
+import { useAgora } from '../useAgora';
 import { useFichaDados } from './useFichaDados';
 
 export interface WorkshopOrderDetailProps {
@@ -73,12 +75,9 @@ export function useFicha({
   const [deliveryConfirmed, setDeliveryConfirmed] = useState(false);
   const [deliveryCorrection, setDeliveryCorrection] = useState('');
   const [deliveryReopen, setDeliveryReopen] = useState(false);
-  const [now, setNow] = useState(() => new Date());
-
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(new Date()), 60_000);
-    return () => window.clearInterval(timer);
-  }, []);
+  const now = useAgora();
+  // uma gravação por vez, mesmo com clique duplo
+  const travar = useRef(criarTrava()).current;
 
   useEffect(() => {
     setClientName(order.clientName);
@@ -101,6 +100,8 @@ export function useFicha({
     || liveStatus === 'EM_EXECUCAO'
     || proposalExpired);
   const nextVersionNumber = effectiveConsulta ? effectiveConsulta.currentVersion + 1 : 1;
+
+  const execucaoIniciada = timeline.some((evento) => evento.type === 'EXECUCAO_INICIADA');
 
   const draftTotalCents = useMemo(
     () => draftItems.reduce((sum, item) => sum + item.totalCents, 0),
@@ -315,7 +316,10 @@ export function useFicha({
 
   return {
     order, operatorName, onBack, onOpenClientRoute,
-    draftItems, liveConsulta, versions, decisions, timeline, versionItemsMap, expandedVersion, setExpandedVersion, editingInfo, setEditingInfo, clientName, setClientName, clientContact, setClientContact, vehicleModel, setVehicleModel, vehiclePlate, setVehiclePlate, vehicleYear, setVehicleYear, reportedIssue, setReportedIssue, diagnosis, setDiagnosis, versionNotes, setVersionNotes, newKind, setNewKind, newDesc, setNewDesc, newQty, setNewQty, newPriceBRL, setNewPriceBRL, copied, setCopied, busyAction, setBusyAction, feedback, setFeedback, confirmDeleteDraft, setConfirmDeleteDraft, deliveryRecipient, setDeliveryRecipient, deliveryRole, setDeliveryRole, deliveryConfirmed, setDeliveryConfirmed, deliveryCorrection, setDeliveryCorrection, deliveryReopen, setDeliveryReopen, now, setNow, effectiveConsulta, liveStatus, liveVersion, currentVersion, proposalExpired, canEditBudget, nextVersionNumber, draftTotalCents, publicUrl, handleCopyLink, handleSaveInfo, handleAddItem, handleQuickItemUpdate, handleRemoveItem, handlePublishVersion, handleAdvanceStatus, handleDeliveryCorrection, handleRevokeLink, handleDeleteDraft, currentPublishedItems,
+    draftItems, liveConsulta, versions, decisions, timeline, versionItemsMap, expandedVersion, setExpandedVersion, editingInfo, setEditingInfo, clientName, setClientName, clientContact, setClientContact, vehicleModel, setVehicleModel, vehiclePlate, setVehiclePlate, vehicleYear, setVehicleYear, reportedIssue, setReportedIssue, diagnosis, setDiagnosis, versionNotes, setVersionNotes, newKind, setNewKind, newDesc, setNewDesc, newQty, setNewQty, newPriceBRL, setNewPriceBRL, copied, setCopied, busyAction, setBusyAction, feedback, setFeedback, confirmDeleteDraft, setConfirmDeleteDraft, deliveryRecipient, setDeliveryRecipient, deliveryRole, setDeliveryRole, deliveryConfirmed, setDeliveryConfirmed, deliveryCorrection, setDeliveryCorrection, deliveryReopen, setDeliveryReopen, now, execucaoIniciada, effectiveConsulta, liveStatus, liveVersion, currentVersion, proposalExpired, canEditBudget, nextVersionNumber, draftTotalCents, publicUrl, handleCopyLink, handleSaveInfo, handleAddItem, handleQuickItemUpdate, handleRemoveItem, handlePublishVersion: () => travar(handlePublishVersion),
+    handleAdvanceStatus: (proximo: Parameters<typeof handleAdvanceStatus>[0]) => travar(() => handleAdvanceStatus(proximo)),
+    handleDeliveryCorrection: () => travar(handleDeliveryCorrection),
+    handleRevokeLink, handleDeleteDraft, currentPublishedItems,
   };
 }
 

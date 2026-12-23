@@ -1,9 +1,10 @@
 import React, { useMemo, useState } from 'react';
+import { Aviso } from './Aviso';
 import { ChevronDown, Search } from 'lucide-react';
 import { GRUPOS, situarNoPatio, type GrupoPatio } from '../domain/patio';
 import { STATUS_LABELS, type MergedWorkshopOrder, type OrderStatus } from '../types/workshop';
 import { LinhaPatio, type Linha } from './patio/LinhaPatio';
-import { useAgora } from './patio/useAgora';
+import { useAgora } from './useAgora';
 import { useExecucaoIniciada } from './patio/useExecucaoIniciada';
 import './patio/patio.css';
 
@@ -31,6 +32,7 @@ export const OrderListDashboard: React.FC<OrderListDashboardProps> = ({
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('TODOS');
   const [creatingSample, setCreatingSample] = useState(false);
+  const [erroExemplo, setErroExemplo] = useState<string | null>(null);
   const [mostrarEntregues, setMostrarEntregues] = useState(false);
   const agora = useAgora();
   const comExecucao = useExecucaoIniciada(orders);
@@ -68,15 +70,19 @@ export const OrderListDashboard: React.FC<OrderListDashboardProps> = ({
 
   const handleSampleClick = async () => {
     setCreatingSample(true);
+    setErroExemplo(null);
     try {
       await onCreateSampleOrder();
+    } catch (err) {
+      setErroExemplo(err instanceof Error ? err.message : 'Tente de novo.');
     } finally {
       setCreatingSample(false);
     }
   };
 
   const exemplo = (
-    <button
+    <>
+      <button
       type="button"
       onClick={handleSampleClick}
       disabled={creatingSample}
@@ -84,6 +90,12 @@ export const OrderListDashboard: React.FC<OrderListDashboardProps> = ({
     >
       {creatingSample ? 'Gerando exemplo...' : 'Gerar exemplo fictício'}
     </button>
+      {erroExemplo && (
+        <Aviso tom="recusado" papel="alert" className="mt-3 text-left">
+          Não foi possível gerar o exemplo. {erroExemplo}
+        </Aviso>
+      )}
+    </>
   );
 
   const grupo = (id: GrupoPatio, titulo: string) => {
@@ -232,7 +244,7 @@ export const OrderListDashboard: React.FC<OrderListDashboardProps> = ({
       ) : (
         <>
           {GRUPOS.map((g) => grupo(g.id, g.titulo))}
-          <p className="mt-10">{exemplo}</p>
+          <div className="mt-10">{exemplo}</div>
         </>
       )}
     </main>

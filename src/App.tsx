@@ -15,6 +15,8 @@ import type {
 } from './types/workshop';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Header } from './components/Header';
+import { estadoDoPerfil } from './domain/perfil';
+import { NomeDaOficina } from './components/NomeDaOficina';
 import { AuthGate } from './components/AuthGate';
 import { OrderListDashboard } from './components/OrderListDashboard';
 import { NewOrderModal } from './components/NewOrderModal';
@@ -28,7 +30,6 @@ function extractConsultaToken(pathname: string): string | null {
 }
 
 const PROTOTYPE_SALVADOR_SAMPLE = {
-  workshopName: 'Auto Centro Bahia',
   clientName: 'Carlos Eduardo Mendes',
   clientContact: '(71) 99123-4567',
   vehicleModel: 'Chevrolet Onix 1.0 Turbo Flex',
@@ -78,12 +79,21 @@ const PROTOTYPE_SALVADOR_SAMPLE = {
   ],
 };
 
+function Carregando() {
+  return (
+    <main role="status" className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6">
+      <span className="sr-only">Carregando</span>
+      <div className="h-3 max-w-md rounded-full bg-linha motion-safe:animate-pulse" />
+    </main>
+  );
+}
+
 function AppShell() {
   const [pathname, setPathname] = useState<string>(() => window.location.pathname);
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
 
-  const [profile, setProfile] = useState<WorkshopProfile | null>(null);
+  const [profile, setProfile] = useState<WorkshopProfile | null | undefined>(undefined);
   const [orders, setOrders] = useState<ServiceOrder[]>([]);
   const [consultasMap, setConsultasMap] = useState<Record<string, PublicConsulta>>({});
   const [ordersLoading, setOrdersLoading] = useState(false);
@@ -105,7 +115,7 @@ function AppShell() {
       setUser(currentUser);
       setAuthReady(true);
       if (!currentUser) {
-        setProfile(null);
+        setProfile(undefined);
         setOrders([]);
         setConsultasMap({});
         setSelectedOrderId(null);
@@ -158,8 +168,9 @@ function AppShell() {
     [mergedOrders, selectedOrderId]
   );
 
-  const workshopName = profile?.workshopName || 'Auto Centro Bahia';
-  const workshopNeighborhood = profile?.neighborhood || 'Salvador - BA';
+  const perfil = estadoDoPerfil(profile);
+  const workshopName = profile?.workshopName ?? '';
+  const workshopNeighborhood = profile?.neighborhood ?? '';
   const consultaToken = extractConsultaToken(pathname);
 
   // Rota pública do cliente: /consulta/<token> (funciona sem login)
@@ -186,7 +197,7 @@ function AppShell() {
     const sample = PROTOTYPE_SALVADOR_SAMPLE;
     const orderId = await createServiceOrder(
       user.uid,
-      sample.workshopName,
+      workshopName,
       {
         clientName: sample.clientName,
         clientContact: sample.clientContact,
@@ -204,7 +215,7 @@ function AppShell() {
   return (
     <div className="flex min-h-screen flex-col">
       <Header
-        isSignedIn={Boolean(user)}
+        isSignedIn={Boolean(user) && perfil === 'pronto'}
         activeSection={showSettingsModal ? 'oficina' : 'atendimentos'}
         onSelectSection={(sec) => {
           if (sec === 'atendimentos') {
@@ -222,12 +233,13 @@ function AppShell() {
       />
 
       {!authReady ? (
-        <main role="status" className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6">
-          <span className="sr-only">Carregando</span>
-          <div className="h-3 max-w-md rounded-full bg-linha motion-safe:animate-pulse" />
-        </main>
+        <Carregando />
       ) : !user ? (
         <AuthGate onSignIn={handleSignIn} />
+      ) : perfil === 'carregando' ? (
+        <Carregando />
+      ) : perfil === 'sem-nome' ? (
+        <NomeDaOficina onSave={(nome, bairro) => saveWorkshopProfile(user.uid, nome, bairro)} />
       ) : selectedMerged ? (
         <WorkshopOrderDetail
           order={selectedMerged.order}
