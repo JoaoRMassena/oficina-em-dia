@@ -1,5 +1,6 @@
 import React from 'react';
-import { LogOut, Wrench } from 'lucide-react';
+import { LogOut } from 'lucide-react';
+import { Marca } from './objetos/Marca';
 
 interface HeaderProps {
   isSignedIn: boolean;
@@ -10,6 +11,11 @@ interface HeaderProps {
   onNavigateHome: () => void;
 }
 
+const SECOES = [
+  { id: 'atendimentos', nome: 'Atendimentos' },
+  { id: 'oficina', nome: 'Minha oficina' },
+] as const;
+
 export const Header: React.FC<HeaderProps> = ({
   isSignedIn,
   activeSection,
@@ -19,108 +25,55 @@ export const Header: React.FC<HeaderProps> = ({
   onNavigateHome,
 }) => {
   return (
-    <header className="bg-navy-900 text-white border-b border-navy-800">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
-        {/* Zona 1: Brand wordmark em 1 linha */}
+    <header className={isSignedIn ? 'bg-petroleo text-superficie' : 'bg-chapa text-tinta'}>
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 px-4 md:gap-x-8 sm:px-6">
         <a
           href="/"
           onClick={(e) => {
             e.preventDefault();
             onNavigateHome();
           }}
-          className="inline-flex items-center gap-2.5 text-lg font-semibold tracking-tight text-white whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 rounded-md"
+          className="inline-flex min-h-16 items-center gap-2 whitespace-nowrap font-display text-xl sm:text-2xl font-bold"
         >
-          <Wrench className="w-5 h-5 text-blue-400 shrink-0" aria-hidden="true" />
-          <span>Oficina em Dia</span>
+          <Marca invertida={isSignedIn} />
+          Oficina em Dia
         </a>
 
-        {/* Zona 2: Links textuais concisos */}
         {isSignedIn && (
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-300">
-            <button
-              type="button"
-              onClick={() => onSelectSection('atendimentos')}
-              className={`py-1 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                activeSection === 'atendimentos'
-                  ? 'border-blue-400 text-white'
-                  : 'border-transparent hover:text-white'
-              }`}
-            >
-              Atendimentos
-            </button>
-            <button
-              type="button"
-              onClick={() => onSelectSection('oficina')}
-              className={`py-1 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                activeSection === 'oficina'
-                  ? 'border-blue-400 text-white'
-                  : 'border-transparent hover:text-white'
-              }`}
-            >
-              Minha oficina
-            </button>
-            <button
-              type="button"
-              onClick={onSignOut}
-              className="inline-flex items-center gap-1.5 py-1 border-b-2 border-transparent text-slate-300 hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
-              Sair
-            </button>
-          </nav>
-        )}
+          <>
+            {/* no celular a navegação desce para a segunda linha */}
+            <nav className="order-last flex w-full items-stretch gap-5 border-t border-petroleo-claro md:order-none md:w-auto md:self-stretch md:border-0">
+              {SECOES.map((secao) => (
+                <button
+                  key={secao.id}
+                  type="button"
+                  aria-current={activeSection === secao.id ? 'page' : undefined}
+                  onClick={() => onSelectSection(secao.id)}
+                  className="min-h-11 cursor-pointer whitespace-nowrap border-y-[3px] border-transparent font-medium text-[#c4d8d8] hover:text-white aria-[current=page]:border-b-superficie aria-[current=page]:text-white"
+                >
+                  {secao.nome}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={onSignOut}
+                className="ml-auto inline-flex min-h-11 cursor-pointer items-center gap-1.5 whitespace-nowrap font-medium text-[#c4d8d8] hover:text-white"
+              >
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+                Sair
+              </button>
+            </nav>
 
-        {/* Zona 3: 1 ação principal */}
-        <div className="flex items-center gap-3 shrink-0">
-          {isSignedIn ? (
             <button
               type="button"
               onClick={onNewOrder}
-              className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+              className="ml-auto min-h-10 cursor-pointer whitespace-nowrap rounded-md bg-zarcao px-3 text-sm font-semibold sm:px-4 sm:text-base text-white hover:bg-zarcao-escuro"
             >
               Novo atendimento
             </button>
-          ) : (
-            <span className="text-xs text-slate-300 whitespace-nowrap shrink-0">
-              Salvador · BA
-            </span>
-          )}
-        </div>
+          </>
+        )}
       </div>
-
-      {/* Navegação móvel enxuta quando autenticado */}
-      {isSignedIn && (
-        <div className="md:hidden border-t border-navy-800 px-4 py-2 flex items-center justify-between gap-2 text-xs font-medium text-slate-300 overflow-x-auto">
-          <div className="flex items-center gap-4">
-            <button
-              type="button"
-              onClick={() => onSelectSection('atendimentos')}
-              className={`py-1 whitespace-nowrap shrink-0 ${
-                activeSection === 'atendimentos' ? 'text-white underline underline-offset-4' : ''
-              }`}
-            >
-              Atendimentos
-            </button>
-            <button
-              type="button"
-              onClick={() => onSelectSection('oficina')}
-              className={`py-1 whitespace-nowrap shrink-0 ${
-                activeSection === 'oficina' ? 'text-white underline underline-offset-4' : ''
-              }`}
-            >
-              Minha oficina
-            </button>
-          </div>
-          <button
-            type="button"
-            onClick={onSignOut}
-            className="inline-flex items-center gap-1 py-1 text-slate-300 hover:text-white whitespace-nowrap shrink-0"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            Sair
-          </button>
-        </div>
-      )}
     </header>
   );
 };

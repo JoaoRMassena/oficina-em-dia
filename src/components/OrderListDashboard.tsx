@@ -1,14 +1,11 @@
 import React, { useMemo, useState } from 'react';
-import { ChevronRight, Plus, Search, Sparkles } from 'lucide-react';
-import {
-  formatCurrencyBRL,
-  formatDateTimeBR,
-  STATUS_DOT_COLOR,
-  STATUS_SHORT_LABELS,
-  STATUS_TEXT_COLOR,
-  type MergedWorkshopOrder,
-  type OrderStatus,
-} from '../types/workshop';
+import { ChevronDown, Search } from 'lucide-react';
+import { GRUPOS, situarNoPatio, type GrupoPatio } from '../domain/patio';
+import { STATUS_LABELS, type MergedWorkshopOrder, type OrderStatus } from '../types/workshop';
+import { LinhaPatio, type Linha } from './patio/LinhaPatio';
+import { useAgora } from './patio/useAgora';
+import { useExecucaoIniciada } from './patio/useExecucaoIniciada';
+import './patio/patio.css';
 
 interface OrderListDashboardProps {
   orders: MergedWorkshopOrder[];
@@ -22,17 +19,6 @@ interface OrderListDashboardProps {
 
 type StatusFilter = 'TODOS' | OrderStatus;
 
-const FILTER_OPTIONS: { value: StatusFilter; label: string }[] = [
-  { value: 'TODOS', label: 'Todos' },
-  { value: 'RASCUNHO', label: 'Rascunho' },
-  { value: 'AGUARDANDO_APROVACAO', label: 'Aguardando' },
-  { value: 'APROVADO', label: 'Aprovados' },
-  { value: 'RECUSADO', label: 'Recusados' },
-  { value: 'EM_EXECUCAO', label: 'Em execução' },
-  { value: 'PRONTO_ENTREGA', label: 'Prontos' },
-  { value: 'ENTREGUE', label: 'Entregues' },
-];
-
 export const OrderListDashboard: React.FC<OrderListDashboardProps> = ({
   orders,
   loading,
@@ -45,40 +31,40 @@ export const OrderListDashboard: React.FC<OrderListDashboardProps> = ({
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('TODOS');
   const [creatingSample, setCreatingSample] = useState(false);
+  const [mostrarEntregues, setMostrarEntregues] = useState(false);
+  const agora = useAgora();
+  const comExecucao = useExecucaoIniciada(orders);
 
-  const metrics = useMemo(() => {
-    let aguardando = 0;
-    let aprovadosOuExecucao = 0;
-    let prontosOuEntregues = 0;
-    for (const item of orders) {
-      if (item.liveStatus === 'AGUARDANDO_APROVACAO') aguardando++;
-      if (item.liveStatus === 'APROVADO' || item.liveStatus === 'EM_EXECUCAO') aprovadosOuExecucao++;
-      if (item.liveStatus === 'PRONTO_ENTREGA' || item.liveStatus === 'ENTREGUE') prontosOuEntregues++;
-    }
-    return {
-      total: orders.length,
-      aguardando,
-      aprovadosOuExecucao,
-      prontosOuEntregues,
-    };
-  }, [orders]);
+  const filtrando = search.trim() !== '' || statusFilter !== 'TODOS';
 
-  const filteredOrders = useMemo(() => {
+  const linhas: Linha[] = useMemo(() => {
     const term = search.trim().toLowerCase();
-    return orders.filter((item) => {
-      if (statusFilter !== 'TODOS' && item.liveStatus !== statusFilter) {
-        return false;
-      }
-      if (!term) return true;
-      const o = item.order;
-      return (
-        o.clientName.toLowerCase().includes(term) ||
-        o.vehicleModel.toLowerCase().includes(term) ||
-        o.vehiclePlate.toLowerCase().includes(term) ||
-        o.diagnosis.toLowerCase().includes(term)
-      );
-    });
-  }, [orders, search, statusFilter]);
+    return orders
+      .filter(({ order: o, liveStatus }) => {
+        if (statusFilter !== 'TODOS' && liveStatus !== statusFilter) return false;
+        if (!term) return true;
+        return [o.clientName, o.vehicleModel, o.vehiclePlate, o.diagnosis].some((campo) =>
+          campo.toLowerCase().includes(term)
+        );
+      })
+      .map((item) => {
+        // Enquanto aguarda, consulta.updatedAt é o instante da publicação (só a revogação o altera).
+        const publicadaEm =
+          item.liveStatus === 'AGUARDANDO_APROVACAO' && !item.consulta?.revokedAt
+            ? (item.consulta?.updatedAt?.toDate() ?? null)
+            : null;
+        const situacao = situarNoPatio(
+          {
+            status: item.liveStatus,
+            publicadaEm,
+            revogado: Boolean(item.consulta?.revokedAt),
+            execucaoIniciada: comExecucao.has(item.order.publicToken),
+          },
+          agora
+        );
+        return { ...item, publicadaEm, situacao };
+      });
+  }, [orders, search, statusFilter, agora, comExecucao]);
 
   const handleSampleClick = async () => {
     setCreatingSample(true);
@@ -89,212 +75,164 @@ export const OrderListDashboard: React.FC<OrderListDashboardProps> = ({
     }
   };
 
+  const exemplo = (
+    <button
+      type="button"
+      onClick={handleSampleClick}
+      disabled={creatingSample}
+      className="cursor-pointer py-2 text-sm font-medium text-petroleo underline underline-offset-4 disabled:opacity-60"
+    >
+      {creatingSample ? 'Gerando exemplo...' : 'Gerar exemplo fictício'}
+    </button>
+  );
+
+  const grupo = (id: GrupoPatio, titulo: string) => {
+    const doGrupo = linhas.filter((l) => l.situacao.grupo === id);
+    const recolhivel = id === 'entregue';
+    const aberto = !recolhivel || mostrarEntregues || filtrando;
+
+    if (doGrupo.length === 0) {
+      if (id !== 'voce' || filtrando) return null;
+      return (
+        <section key={id} className="mt-8">
+          <h2 className="border-b-2 border-petroleo pb-1 text-2xl font-bold">{titulo}</h2>
+          <p className="border-x border-b border-linha bg-superficie px-4 py-4 text-apoio">
+            Nada esperando por você agora.
+          </p>
+        </section>
+      );
+    }
+
+    const conteudo = (
+      <>
+        {titulo} <span className="ml-1 font-semibold text-apoio tabular-nums">{doGrupo.length}</span>
+      </>
+    );
+
+    return (
+      <section key={id} className="mt-8">
+        <h2 className="border-b-2 border-petroleo text-2xl font-bold">
+          {recolhivel && !filtrando ? (
+            <button
+              type="button"
+              aria-expanded={aberto}
+              onClick={() => setMostrarEntregues((v) => !v)}
+              className="flex w-full cursor-pointer items-center gap-2 py-1 text-left font-bold"
+            >
+              <span>{conteudo}</span>
+              <ChevronDown className={`h-5 w-5 ${aberto ? 'rotate-180' : ''}`} aria-hidden="true" />
+            </button>
+          ) : (
+            <span className="block pb-1">{conteudo}</span>
+          )}
+        </h2>
+        {aberto && (
+          <ul className="patio-lista">
+            {doGrupo.map((linha) => (
+              <LinhaPatio key={linha.order.id} linha={linha} agora={agora} onAbrir={() => onSelectOrder(linha.order.id)} />
+            ))}
+          </ul>
+        )}
+      </section>
+    );
+  };
+
   return (
-    <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      {/* Cabeçalho do painel */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
-        <div>
-          <p className="text-xs text-slate-500 mb-1">
-            {workshopName} · {userEmail}
+    <main className="mx-auto w-full max-w-6xl px-4 pb-16 pt-6 sm:px-6">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-5xl font-bold leading-none">Pátio</h1>
+          <p className="mt-1.5 break-words text-sm text-apoio">
+            <strong className="font-semibold text-tinta">{workshopName}</strong>
+            <span className="block sm:ml-3 sm:inline">{userEmail}</span>
           </p>
-          <h1 className="text-2xl font-bold text-navy-900 tracking-tight">
-            Painel de atendimentos
-          </h1>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={handleSampleClick}
-            disabled={creatingSample}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-60 text-slate-700 text-sm font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0"
-          >
-            <Sparkles className="w-4 h-4 text-blue-700" aria-hidden="true" />
-            <span>{creatingSample ? 'Gerando...' : 'Gerar exemplo fictício'}</span>
-          </button>
-          <button
-            type="button"
-            onClick={onNewOrder}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-sm font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0"
-          >
-            <Plus className="w-4 h-4" aria-hidden="true" />
-            <span>Novo atendimento</span>
-          </button>
-        </div>
-      </div>
 
-      {/* Faixa de métricas operacionais reais */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <div className="bg-white border border-slate-200 rounded-xl p-4">
-          <p className="text-xs text-slate-500">Total de atendimentos</p>
-          <p className="text-2xl font-semibold text-navy-900 tabular-nums mt-1">{metrics.total}</p>
-        </div>
-        <div className="bg-white border border-slate-200 rounded-xl p-4">
-          <p className="text-xs text-slate-500">Aguardando cliente</p>
-          <p className="text-2xl font-semibold text-amber-700 tabular-nums mt-1">
-            {metrics.aguardando}
-          </p>
-        </div>
-        <div className="bg-white border border-slate-200 rounded-xl p-4">
-          <p className="text-xs text-slate-500">Aprovados ou em execução</p>
-          <p className="text-2xl font-semibold text-blue-700 tabular-nums mt-1">
-            {metrics.aprovadosOuExecucao}
-          </p>
-        </div>
-        <div className="bg-white border border-slate-200 rounded-xl p-4">
-          <p className="text-xs text-slate-500">Prontos ou entregues</p>
-          <p className="text-2xl font-semibold text-emerald-700 tabular-nums mt-1">
-            {metrics.prontosOuEntregues}
-          </p>
-        </div>
-      </div>
-
-      {/* Busca e filtros de status */}
-      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-        <div className="p-4 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="relative flex-1 max-w-md">
-            <Search
-              className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-              aria-hidden="true"
-            />
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar por cliente, placa ou veículo..."
-              aria-label="Buscar atendimentos"
-              className="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white"
-            />
-          </div>
-
-          <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg overflow-x-auto">
-            {FILTER_OPTIONS.map((opt) => (
-              <button
-                key={opt.value}
-                type="button"
-                onClick={() => setStatusFilter(opt.value)}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  statusFilter === opt.value
-                    ? 'bg-white text-navy-900 shadow-xs'
-                    : 'text-slate-600 hover:text-navy-900'
-                }`}
+        {orders.length > 0 && (
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+            <label className="relative block sm:flex-1 lg:w-72 lg:flex-none">
+              <span className="sr-only">Buscar atendimentos</span>
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-apoio" aria-hidden="true" />
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Cliente, placa ou veículo"
+                className="h-11 w-full rounded-md border border-linha bg-superficie pl-9 pr-3 placeholder:text-apoio"
+              />
+            </label>
+            <label>
+              <span className="sr-only">Filtrar por situação</span>
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
+                className="h-11 w-full cursor-pointer rounded-md border border-linha bg-superficie px-3 sm:w-auto"
               >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Estado de carregamento */}
-        {loading ? (
-          <div className="divide-y divide-slate-100">
-            {[1, 2, 3].map((row) => (
-              <div key={row} className="p-4 flex items-center justify-between animate-pulse">
-                <div className="space-y-2">
-                  <div className="h-4 w-48 bg-slate-200 rounded" />
-                  <div className="h-3 w-64 bg-slate-100 rounded" />
-                </div>
-                <div className="h-4 w-24 bg-slate-200 rounded" />
-              </div>
-            ))}
-          </div>
-        ) : filteredOrders.length === 0 ? (
-          <div className="p-10 text-center">
-            <h2 className="text-base font-semibold text-navy-900 mb-1">
-              {orders.length === 0
-                ? 'Nenhum atendimento cadastrado ainda'
-                : 'Nenhum atendimento encontrado para este filtro'}
-            </h2>
-            <p className="text-sm text-slate-500 max-w-md mx-auto mb-5">
-              {orders.length === 0
-                ? 'Crie o primeiro atendimento manualmente ou gere um exemplo fictício de Salvador para testar o fluxo completo.'
-                : 'Tente limpar a busca ou selecionar outro status acima.'}
-            </p>
-            {orders.length === 0 && (
-              <div className="flex flex-wrap items-center justify-center gap-3">
-                <button
-                  type="button"
-                  onClick={onNewOrder}
-                  className="px-4 py-2 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-sm font-medium transition-colors cursor-pointer"
-                >
-                  Criar primeiro atendimento
-                </button>
-                <button
-                  type="button"
-                  onClick={handleSampleClick}
-                  disabled={creatingSample}
-                  className="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium transition-colors cursor-pointer"
-                >
-                  Gerar exemplo fictício
-                </button>
-              </div>
-            )}
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-medium text-slate-500">
-                  <th className="py-3 px-4">Veículo e placa</th>
-                  <th className="py-3 px-4">Cliente</th>
-                  <th className="py-3 px-4">Versão</th>
-                  <th className="py-3 px-4">Status atual</th>
-                  <th className="py-3 px-4 text-right">Orçamento</th>
-                  <th className="py-3 px-4 hidden md:table-cell">Atualizado</th>
-                  <th className="py-3 px-4 text-right">Ação</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 text-sm">
-                {filteredOrders.map(({ order, consulta, liveStatus, liveVersion }) => (
-                  <tr
-                    key={order.id}
-                    onClick={() => onSelectOrder(order.id)}
-                    className="hover:bg-slate-50 transition-colors cursor-pointer"
-                  >
-                    <td className="py-3.5 px-4">
-                      <div className="font-medium text-navy-900">{order.vehicleModel}</div>
-                      <div className="text-xs text-slate-500 font-mono tabular-nums mt-0.5">
-                        {order.vehiclePlate} · {order.vehicleYear}
-                      </div>
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <div className="text-slate-900">{order.clientName}</div>
-                      <div className="text-xs text-slate-500 font-mono tabular-nums mt-0.5">
-                        {order.clientContact}
-                      </div>
-                    </td>
-                    <td className="py-3.5 px-4 font-mono tabular-nums text-xs text-slate-700">
-                      {liveVersion > 0 ? `v${liveVersion}` : 'Rascunho'}
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <span
-                        className={`inline-flex items-center gap-2 text-xs font-medium ${STATUS_TEXT_COLOR[liveStatus]}`}
-                      >
-                        <span
-                          className={`w-2 h-2 rounded-full shrink-0 ${STATUS_DOT_COLOR[liveStatus]}`}
-                          aria-hidden="true"
-                        />
-                        <span>{STATUS_SHORT_LABELS[liveStatus]}</span>
-                      </span>
-                    </td>
-                    <td className="py-3.5 px-4 text-right font-mono tabular-nums font-medium text-slate-900">
-                      {consulta ? formatCurrencyBRL(consulta.currentTotalCents) : '—'}
-                    </td>
-                    <td className="py-3.5 px-4 hidden md:table-cell text-xs text-slate-500 font-mono tabular-nums">
-                      {formatDateTimeBR(consulta?.updatedAt ?? order.updatedAt)}
-                    </td>
-                    <td className="py-3.5 px-4 text-right">
-                      <span className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:text-blue-800 whitespace-nowrap">
-                        Abrir
-                        <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
-                      </span>
-                    </td>
-                  </tr>
+                <option value="TODOS">Todas as situações</option>
+                {(Object.keys(STATUS_LABELS) as OrderStatus[]).map((s) => (
+                  <option key={s} value={s}>
+                    {STATUS_LABELS[s]}
+                  </option>
                 ))}
-              </tbody>
-            </table>
+              </select>
+            </label>
+            <span className="self-start sm:self-auto">{exemplo}</span>
           </div>
         )}
       </div>
+
+      {loading ? (
+        <div role="status" className="mt-8">
+          <span className="sr-only">Carregando atendimentos</span>
+          <div className="border-b-2 border-petroleo pb-1">
+            <div className="h-6 w-44 bg-linha motion-safe:animate-pulse" />
+          </div>
+          <div className="patio-lista">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="flex items-center gap-4 border-b border-linha p-4 motion-safe:animate-pulse">
+                <div className="h-9 w-24 rounded-md bg-linha" />
+                <div className="h-4 flex-1 max-w-56 bg-linha" />
+                <div className="h-2.5 flex-1 rounded-full bg-linha" />
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : orders.length === 0 ? (
+        <div className="mt-10 flex flex-col items-center text-center">
+          {/* vaga pintada no chão, vazia */}
+          <div aria-hidden="true" className="flex h-32 w-64 items-start justify-center border-x-[6px] border-t-[6px] border-[#9fb0ac] pt-5">
+            <span className="h-3 w-32 rounded-full bg-[#9fb0ac]" />
+          </div>
+          <h2 className="mt-6 text-3xl font-bold">Nenhum carro no pátio</h2>
+          <p className="mt-1 max-w-md text-apoio">
+            Abra o primeiro atendimento ou gere um exemplo fictício para percorrer o fluxo.
+          </p>
+          <button
+            type="button"
+            onClick={onNewOrder}
+            className="mt-5 min-h-11 cursor-pointer rounded-md bg-petroleo px-5 font-semibold text-white hover:bg-petroleo-claro"
+          >
+            Criar primeiro atendimento
+          </button>
+          <div className="mt-2">{exemplo}</div>
+        </div>
+      ) : linhas.length === 0 ? (
+        <div className="mt-10 text-center">
+          <h2 className="text-3xl font-bold">Nenhum atendimento encontrado</h2>
+          <button
+            type="button"
+            onClick={() => {
+              setSearch('');
+              setStatusFilter('TODOS');
+            }}
+            className="mt-3 cursor-pointer font-medium text-petroleo underline underline-offset-4"
+          >
+            Limpar busca e filtro
+          </button>
+        </div>
+      ) : (
+        GRUPOS.map((g) => grupo(g.id, g.titulo))
+      )}
     </main>
   );
 };

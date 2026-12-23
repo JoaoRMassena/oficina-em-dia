@@ -14,14 +14,14 @@ export function Placa({ placa, tamanho = 'm', className = '' }: { placa: string;
         <g>
           <path d="M8 44V20Q8 8 20 8H380Q392 8 392 20V44Z" fill="#0e3b40" />
           <text x="200" y="36" textAnchor="middle" fill="#fbfcfb" fontSize="31" letterSpacing="6" style={LETRAS}>BRASIL</text>
-          {/* emblema do Mercosul e bandeira, em uma cor */}
-          <g fill="#fbfcfb">
+          {/* emblema do Mercosul e bandeira, em uma cor; no tamanho pequeno viram ruído */}
+          {tamanho !== 'p' && <g fill="#fbfcfb">
             <path d="M22 31Q48 8 74 24" fill="none" stroke="#fbfcfb" strokeWidth="3" />
             <circle cx="36" cy="34" r="3" /><circle cx="49" cy="27" r="3" /><circle cx="62" cy="33" r="3" /><circle cx="50" cy="39" r="2.5" />
             <rect x="328" y="14" width="46" height="25" rx="2" />
             <path d="M333 26.5L351 17L369 26.5L351 36Z" fill="#0e3b40" />
             <circle cx="351" cy="26.5" r="5" />
-          </g>
+          </g>}
         </g>
       )}
       {antiga && (

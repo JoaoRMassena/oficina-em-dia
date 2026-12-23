@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
-import { ArrowRight } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
+import { FichaExemplo } from './entrada/FichaExemplo';
+import './entrada/entrada.css';
 
 interface AuthGateProps {
   onSignIn: () => Promise<void>;
@@ -31,40 +33,47 @@ export const AuthGate: React.FC<AuthGateProps> = ({ onSignIn }) => {
   };
 
   return (
-    <main className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-20">
-      <div className="w-full">
-        {/* Bloco principal */}
-        <section className="flex flex-col justify-center">
-          <p className="text-xs font-medium text-blue-700 mb-3">
-            Painel de atendimento para oficinas independentes de Salvador
+    <main className="parede flex-1">
+      <section className="parede-texto">
+        <h1 className="text-[2.75rem] font-bold leading-[0.95] sm:text-6xl xl:text-7xl">
+          {/* uma oração por linha */}
+          <span className="block">O orçamento,</span> <span className="block">o sim do cliente</span>{' '}
+          <span className="block">e o andamento</span> <span className="block">em um link só.</span>
+        </h1>
+        <p className="mt-4 max-w-md text-lg text-apoio">
+          Para oficinas mecânicas independentes. Publique o orçamento, mande o link e veja quando pode começar.
+        </p>
+        <button
+          type="button"
+          onClick={handleGoogleSignIn}
+          disabled={loading}
+          className="mt-6 min-h-12 w-full cursor-pointer rounded-md bg-zarcao px-7 text-lg font-semibold text-white hover:bg-zarcao-escuro disabled:opacity-60 sm:w-auto"
+        >
+          {loading ? 'Conectando...' : 'Entrar com Google'}
+        </button>
+        <p className="mt-2 text-sm text-apoio">Acesso da oficina. O cliente não precisa de conta.</p>
+        {errorMessage && (
+          <p role="alert" className="mt-4 flex max-w-md items-start gap-2 rounded-md border border-recusado bg-superficie p-3 text-sm text-recusado">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className="min-w-0 break-words">{errorMessage}</span>
           </p>
-          <h1 className="text-3xl sm:text-4xl font-bold text-navy-900 tracking-tight text-balance mb-4">
-            Orçamento, aprovação do cliente e status do serviço em um único link.
-          </h1>
-          <p className="text-base text-slate-600 leading-relaxed max-w-2xl mb-8">
-            Centralize o diagnóstico, publique versões de orçamento com histórico preservado e compartilhe um endereço individual para o proprietário aprovar ou recusar pelo celular, sem precisar criar conta.
-          </p>
+        )}
+      </section>
 
-          <div className="flex flex-wrap items-center gap-4">
-            <button
-              type="button"
-              onClick={handleGoogleSignIn}
-              disabled={loading}
-              className="inline-flex items-center justify-center gap-2.5 px-6 py-3 rounded-lg bg-navy-900 hover:bg-navy-800 disabled:opacity-60 text-white text-sm font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
-            >
-              <span>{loading ? 'Conectando...' : 'Entrar com Google (Oficina)'}</span>
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </button>
+      <div className="parede-ficha">
+        <FichaExemplo />
+      </div>
 
-          </div>
-
-          {errorMessage && (
-            <div className="mt-5 p-4 rounded-lg bg-red-50 border border-red-200 text-sm text-red-800">
-              {errorMessage}
-            </div>
-          )}
-        </section>
-
+      <div className="parede-barrado" aria-hidden="true" />
+      <div className="parede-publicos grid content-start gap-6 sm:grid-cols-2">
+        <div>
+          <h2 className="text-2xl font-semibold">Para quem conserta</h2>
+          <p className="mt-1 text-[#c4d8d8]">O pátio mostra primeiro o carro que está esperando por você.</p>
+        </div>
+        <div>
+          <h2 className="text-2xl font-semibold">Para o dono do carro</h2>
+          <p className="mt-1 text-[#c4d8d8]">Valor, prazo e o que será feito, no celular, para aprovar ou recusar.</p>
+        </div>
       </div>
     </main>
   );

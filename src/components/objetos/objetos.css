@@ -93,7 +93,7 @@
 }
 
 /* em largura estreita os nomes se alternam em duas linhas */
-@container (max-width: 34rem) {
+@container (max-width: 26rem) {
   .vareta-etapas {
     font-size: 0.75rem;
   }
