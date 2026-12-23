@@ -15,3 +15,9 @@ Metas futuras: resposta inicial até 3 segundos em rede móvel estável, 99% de 
 ## Base antes do redesenho (23/12/2026)
 
 Após a troca para npm e antes de mudar a interface: `npm run lint` sem erros; `npm test` 2/2; `npm run test:rules:emulador` 8/8; `npm run build` com um pacote JS de 901 kB (aviso de tamanho do Vite); `npm exec -- eslint firestore.rules` sem erros.
+
+## Redesenho (23/12/2026, emulador)
+
+- `npm test` cobre as regras de interface; `npm run test:rules:emulador` cobre as regras do Firestore. O CI (`.github/workflows/ci.yml`) roda lint, testes, regras e build.
+- Conferidos com Edge headless contra o emulador: criar, editar, publicar, recusar, nova versão, aprovar, iniciar, aditivo, pronto, entregar, retificar, desfazer entrega, revogar, excluir rascunho e link inválido; clique duplo não duplica eventos; proposta vencendo com a página aberta; textos no limite máximo a 360 px; larguras 360, 768 e 1440 sem rolagem horizontal; foco visível por teclado.
+- Não conferidos: login Google e Firebase reais, telefone físico, Firefox, Safari, leitor de tela e medição automática de contraste.

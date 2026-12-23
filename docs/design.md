@@ -1,13 +1,25 @@
 # Design
 
-Interface em português do Brasil, com azul escuro, azul e branco. O painel reúne os atendimentos; a ficha permite editar e publicar o orçamento; a consulta pública mostra versão vigente, validade, itens, decisão e histórico. Proposta vencida deixa de oferecer aprovação ou recusa. A ficha da oficina permite revogar o link, registra destinatário e operador na entrega e oferece retificação com opção de voltar a Pronto para entrega. A sequência acompanha o protótipo Stitch da entrega anterior, mantendo o mesmo fluxo sem exigir identidade visual idêntica. Campos de quilometragem, combustível, checklist, CPF, endereço, previsão e responsável técnico nas figuras são apenas ilustrativos nesta versão.
-# Interface de apresentação
+Interface em português do Brasil. A spec é `superpowers/specs/2026-12-23-identidade-visual-design.md`; as capturas estão em `screenshots/`.
 
-Em 01/12/2026, a pedido do usuário, foram retirados os acessos “Como testar”, o modal de roteiro de validação e a explicação “Como funciona o fluxo no pátio” da tela de entrada. A tela pública mantém a apresentação da aplicação e o login da oficina. A navegação autenticada mantém Atendimentos e Minha oficina.
+## Cores e tipografia
 
+Tokens em `src/index.css`: chapa (fundo, cerca de 60%), petróleo (texto e estrutura, 30%) e zarcão (10%, só na ação principal e no nível da vareta). Aprovado, aguardando e recusado sempre aparecem com texto ou ícone. Barlow e Barlow Condensed locais, algarismos tabulares. Cantos de 4 px e linhas no lugar de sombras.
 
-## Identidade nova (em andamento, 23/12/2026)
+## Marca e objetos
 
-A spec é `docs/superpowers/specs/2026-12-23-identidade-visual-design.md`. Já aplicados: tokens de cor em `src/index.css`, Barlow local, a marca, os objetos `Vareta`, `Placa` e `Etiqueta` (`src/components/objetos/`), a entrada, o cabeçalho e o Pátio. A ficha, a consulta do cliente e as janelas ainda usam o layout anterior; os tokens `navy-*` existem só para elas e saem quando forem redesenhadas.
+- **Marca** (`objetos/Marca.tsx`, `public/favicon.svg`): a argola da vareta forma um O, com a haste curta marcada e o óleo na ponta.
+- **Vareta:** Orçamento, Aprovação, Execução, Pronto, Entregue. O óleo para em cada marca; em execução vai até a metade entre Execução e Pronto e não desce com aditivo pendente (`domain/progresso.ts`). Abaixo de 480 px mostra só "Etapa N de 5: nome".
+- **Placa:** Mercosul ou antiga com hífen; texto fora do padrão aparece como foi digitado.
+- **Etiqueta:** "Vale até dd/mm" e dias restantes; vencida muda o texto e perde a cor.
 
-No Pátio, uma linha de aditivo é reconhecida pelo evento `EXECUCAO_INICIADA` na linha do tempo (leitura pontual, `houveExecucao`), e a vareta permanece em Execução. A validade da proposta aguardando é contada a partir de `consulta.updatedAt`, que nesse estado é o instante da publicação.
+## Telas
+
+- **Pátio:** linhas agrupadas pela próxima ação. O exemplo fictício fica no fim da página ou no estado vazio.
+- **Ficha:** carro, relato e orçamento como ordem de serviço; ao lado, um "Próximo passo" com uma ação principal, o link e o histórico. No celular e no tablet a ação principal fica fixa embaixo.
+- **Consulta do cliente:** situação, carro, total, etiqueta, diagnóstico, itens, resposta, andamento e versões anteriores. Aprovar e Recusar têm o mesmo tamanho e só aparecem com os itens na tela.
+- **Primeiro acesso:** conta sem perfil informa o nome da oficina antes de usar o app.
+
+No Pátio, uma linha de aditivo é reconhecida pelo evento `EXECUCAO_INICIADA` na linha do tempo (leitura pontual, `houveExecucao`). A validade da proposta aguardando é contada a partir de `consulta.updatedAt`, que nesse estado é o instante da publicação.
+
+Campos de quilometragem, combustível, checklist, CPF, endereço, previsão e responsável técnico do protótipo Stitch da entrega anterior continuam fora do escopo.

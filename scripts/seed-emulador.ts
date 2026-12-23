@@ -93,7 +93,7 @@ const CASOS: Caso[] = [
   },
   {
     etapa: 'rascunho', cliente: 'Célia Prates', carro: 'Renault Sandero 1.6', placa: 'PLQ4C82', ano: 2017,
-    relato: 'Motor falhando em marcha lenta.', diagnostico: 'Aguardando teste das bobinas.',
+    relato: 'Motor falhando em marcha lenta.', diagnostico: 'Uma bobina de ignição falhando em marcha lenta.',
     itens: [['PECA', 'Bobina de ignição', 1, 19000]],
   },
 ];
