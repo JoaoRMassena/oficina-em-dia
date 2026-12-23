@@ -1,5 +1,5 @@
 import type { OrderStatus } from '../types/workshop';
-import { etapaDaVareta } from './progresso';
+import { etapaDaVareta, nivelDaVareta } from './progresso';
 import { isExpired } from './proposalPolicy';
 
 export type GrupoPatio = 'voce' | 'cliente' | 'servico' | 'pronto' | 'entregue';
@@ -83,5 +83,5 @@ export function situarNoPatio({ status, publicadaEm, revogado, execucaoIniciada 
     }
   }
 
-  return { grupo, acao, legenda, sinal, vencido, etapa: etapaDaVareta(status, execucaoIniciada) };
+  return { grupo, acao, legenda, sinal, vencido, etapa: etapaDaVareta(status, execucaoIniciada), nivel: nivelDaVareta(status, execucaoIniciada) };
 }

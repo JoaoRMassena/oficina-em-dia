@@ -39,6 +39,7 @@ export function LinhaPatio({ linha, agora, onAbrir }: { linha: Linha; agora: Dat
         className="[grid-area:vareta]"
         variante="curta"
         etapa={situacao.etapa}
+        nivel={situacao.nivel}
         recusado={liveStatus === 'RECUSADO'}
         legenda={
           <span className={`inline-flex items-start gap-1.5 font-medium ${cor}`}>
