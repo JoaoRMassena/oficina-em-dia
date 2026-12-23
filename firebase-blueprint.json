@@ -1,0 +1,446 @@
+{
+  "entities": {
+    "WorkshopProfile": {
+      "title": "WorkshopProfile",
+      "description": "Perfil da oficina mecânica autenticada com Google Auth.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "workshopName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "neighborhood": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerUid", "workshopName", "neighborhood", "updatedAt"]
+    },
+    "ServiceOrder": {
+      "title": "ServiceOrder",
+      "description": "Atendimento privado da oficina contendo dados do cliente (incluindo contato privado), veículo, diagnóstico e referência do link público.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "workshopName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "clientName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "clientContact": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 60
+        },
+        "vehicleModel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "vehiclePlate": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 12,
+          "pattern": "^[A-Z0-9-]{4,12}$"
+        },
+        "vehicleYear": {
+          "type": "integer"
+        },
+        "reportedIssue": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 1000
+        },
+        "diagnosis": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "publicToken": {
+          "type": "string",
+          "minLength": 24,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_-]{24,64}$"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "RASCUNHO",
+            "AGUARDANDO_APROVACAO",
+            "APROVADO",
+            "RECUSADO",
+            "EM_EXECUCAO",
+            "PRONTO_ENTREGA",
+            "ENTREGUE"
+          ]
+        },
+        "currentVersion": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerUid",
+        "workshopName",
+        "clientName",
+        "clientContact",
+        "vehicleModel",
+        "vehiclePlate",
+        "vehicleYear",
+        "reportedIssue",
+        "diagnosis",
+        "publicToken",
+        "status",
+        "currentVersion",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DraftBudgetItem": {
+      "title": "DraftBudgetItem",
+      "description": "Linha de peça ou serviço em rascunho na oficina antes da publicação de uma versão.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["PECA", "SERVICO"]
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "quantity": {
+          "type": "number"
+        },
+        "unitPriceCents": {
+          "type": "integer"
+        },
+        "totalCents": {
+          "type": "integer"
+        },
+        "sortOrder": {
+          "type": "integer"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerUid",
+        "kind",
+        "description",
+        "quantity",
+        "unitPriceCents",
+        "totalCents",
+        "sortOrder",
+        "updatedAt"
+      ]
+    },
+    "PublicConsulta": {
+      "title": "PublicConsulta",
+      "description": "Visão pública acessível apenas pelo token longo e não adivinhável, sem contatos privados.",
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "workshopName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "clientName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "vehicleModel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "vehiclePlate": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 12,
+          "pattern": "^[A-Z0-9-]{4,12}$"
+        },
+        "vehicleYear": {
+          "type": "integer"
+        },
+        "diagnosis": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "AGUARDANDO_APROVACAO",
+            "APROVADO",
+            "RECUSADO",
+            "EM_EXECUCAO",
+            "PRONTO_ENTREGA",
+            "ENTREGUE"
+          ]
+        },
+        "currentVersion": {
+          "type": "integer"
+        },
+        "currentTotalCents": {
+          "type": "integer"
+        },
+        "decidedVersion": {
+          "type": "integer"
+        },
+        "decisionReason": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "decidedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "orderId",
+        "ownerUid",
+        "workshopName",
+        "clientName",
+        "vehicleModel",
+        "vehiclePlate",
+        "vehicleYear",
+        "diagnosis",
+        "status",
+        "currentVersion",
+        "currentTotalCents",
+        "decidedVersion",
+        "decisionReason",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BudgetVersion": {
+      "title": "BudgetVersion",
+      "description": "Versão imutável de um orçamento publicado (v1, v2, etc.).",
+      "type": "object",
+      "properties": {
+        "versionNumber": {
+          "type": "integer"
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "totalCents": {
+          "type": "integer"
+        },
+        "itemCount": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "versionNumber",
+        "ownerUid",
+        "notes",
+        "totalCents",
+        "itemCount",
+        "createdAt"
+      ]
+    },
+    "BudgetVersionItem": {
+      "title": "BudgetVersionItem",
+      "description": "Item imutável de peça ou serviço pertencente a uma versão publicada do orçamento.",
+      "type": "object",
+      "properties": {
+        "versionNumber": {
+          "type": "integer"
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["PECA", "SERVICO"]
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "quantity": {
+          "type": "number"
+        },
+        "unitPriceCents": {
+          "type": "integer"
+        },
+        "totalCents": {
+          "type": "integer"
+        },
+        "sortOrder": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "versionNumber",
+        "ownerUid",
+        "kind",
+        "description",
+        "quantity",
+        "unitPriceCents",
+        "totalCents",
+        "sortOrder"
+      ]
+    },
+    "VersionDecision": {
+      "title": "VersionDecision",
+      "description": "Registro imutável da decisão do cliente vinculada exatamente à versão vigente.",
+      "type": "object",
+      "properties": {
+        "versionNumber": {
+          "type": "integer"
+        },
+        "decision": {
+          "type": "string",
+          "enum": ["APROVADO", "RECUSADO"]
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["versionNumber", "decision", "reason", "createdAt"]
+    },
+    "TimelineEvent": {
+      "title": "TimelineEvent",
+      "description": "Evento imutável da linha do tempo do atendimento.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "ATENDIMENTO_CRIADO",
+            "ORCAMENTO_PUBLICADO",
+            "CLIENTE_APROVOU",
+            "CLIENTE_RECUSOU",
+            "EXECUCAO_INICIADA",
+            "PRONTO_ENTREGA",
+            "VEICULO_ENTREGUE"
+          ]
+        },
+        "versionNumber": {
+          "type": "integer"
+        },
+        "actorRole": {
+          "type": "string",
+          "enum": ["OFICINA", "CLIENTE"]
+        },
+        "description": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["type", "versionNumber", "actorRole", "description", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/workshops/{uid}": {
+      "schema": { "$ref": "#/entities/WorkshopProfile" },
+      "description": "Perfil privado da oficina por usuário autenticado."
+    },
+    "/serviceOrders/{orderId}": {
+      "schema": { "$ref": "#/entities/ServiceOrder" },
+      "description": "Atendimentos privados da oficina, incluindo contatos do cliente."
+    },
+    "/serviceOrders/{orderId}/draftItems/{itemId}": {
+      "schema": { "$ref": "#/entities/DraftBudgetItem" },
+      "description": "Itens editáveis de orçamento em preparação pela oficina."
+    },
+    "/consultas/{token}": {
+      "schema": { "$ref": "#/entities/PublicConsulta" },
+      "description": "Consulta pública individual acessada por token longo não adivinhável."
+    },
+    "/consultas/{token}/versions/{versionId}": {
+      "schema": { "$ref": "#/entities/BudgetVersion" },
+      "description": "Versões imutáveis de orçamento publicadas para o link."
+    },
+    "/consultas/{token}/versions/{versionId}/items/{itemId}": {
+      "schema": { "$ref": "#/entities/BudgetVersionItem" },
+      "description": "Itens imutáveis de cada versão publicada do orçamento."
+    },
+    "/consultas/{token}/decisions/{versionId}": {
+      "schema": { "$ref": "#/entities/VersionDecision" },
+      "description": "Decisão única e imutável do cliente vinculada à versão."
+    },
+    "/consultas/{token}/timeline/{eventId}": {
+      "schema": { "$ref": "#/entities/TimelineEvent" },
+      "description": "Histórico cronológico imutável de ações do atendimento."
+    }
+  }
+}

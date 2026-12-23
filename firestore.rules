@@ -1,0 +1,549 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Primitives
+    // -------------------------------------------------------------------------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidToken(token) {
+      return token is string && token.size() >= 24 && token.size() <= 64 && token.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function canReadConsultation(token) {
+      let data = get(/databases/$(database)/documents/consultas/$(token)).data;
+      return !('revokedAt' in data)
+        || (isSignedIn() && isEmailVerified() && data.ownerUid == request.auth.uid);
+    }
+
+    // -------------------------------------------------------------------------
+    // Entity Validation Blueprints
+    // -------------------------------------------------------------------------
+    function isValidWorkshopProfile(data) {
+      return data.keys().hasAll(['ownerUid', 'workshopName', 'neighborhood', 'updatedAt'])
+        && data.keys().hasOnly(['ownerUid', 'workshopName', 'neighborhood', 'updatedAt'])
+        && isValidId(data.ownerUid)
+        && data.workshopName is string && data.workshopName.size() >= 2 && data.workshopName.size() <= 80
+        && data.neighborhood is string && data.neighborhood.size() <= 60
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidServiceOrder(data) {
+      return data.keys().hasAll([
+          'ownerUid', 'workshopName', 'clientName', 'clientContact',
+          'vehicleModel', 'vehiclePlate', 'vehicleYear', 'reportedIssue',
+          'diagnosis', 'publicToken', 'status', 'currentVersion',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid', 'workshopName', 'clientName', 'clientContact',
+          'vehicleModel', 'vehiclePlate', 'vehicleYear', 'reportedIssue',
+          'diagnosis', 'publicToken', 'status', 'currentVersion',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerUid)
+        && data.workshopName is string && data.workshopName.size() >= 2 && data.workshopName.size() <= 80
+        && data.clientName is string && data.clientName.size() >= 2 && data.clientName.size() <= 80
+        && data.clientContact is string && data.clientContact.size() >= 4 && data.clientContact.size() <= 60
+        && data.vehicleModel is string && data.vehicleModel.size() >= 2 && data.vehicleModel.size() <= 80
+        && data.vehiclePlate is string && data.vehiclePlate.size() >= 4 && data.vehiclePlate.size() <= 12
+        && data.vehiclePlate.matches('^[A-Z0-9-]{4,12}$')
+        && data.vehicleYear is int && data.vehicleYear >= 1950 && data.vehicleYear <= 2035
+        && data.reportedIssue is string && data.reportedIssue.size() >= 3 && data.reportedIssue.size() <= 1000
+        && data.diagnosis is string && data.diagnosis.size() <= 1500
+        && isValidToken(data.publicToken)
+        && data.status in [
+          'RASCUNHO', 'AGUARDANDO_APROVACAO', 'APROVADO', 'RECUSADO',
+          'EM_EXECUCAO', 'PRONTO_ENTREGA', 'ENTREGUE'
+        ]
+        && data.currentVersion is int && data.currentVersion >= 0 && data.currentVersion <= 100
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDraftItem(data) {
+      return data.keys().hasAll([
+          'ownerUid', 'kind', 'description', 'quantity',
+          'unitPriceCents', 'totalCents', 'sortOrder', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid', 'kind', 'description', 'quantity',
+          'unitPriceCents', 'totalCents', 'sortOrder', 'updatedAt'
+        ])
+        && isValidId(data.ownerUid)
+        && data.kind in ['PECA', 'SERVICO']
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 200
+        && (data.quantity is int || data.quantity is float) && data.quantity > 0 && data.quantity <= 1000
+        && data.unitPriceCents is int && data.unitPriceCents >= 0 && data.unitPriceCents <= 100000000
+        && data.totalCents is int && data.totalCents >= 0 && data.totalCents <= 10000000000
+        && data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 50
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPublicConsulta(data) {
+      return data.keys().hasAll([
+          'orderId', 'ownerUid', 'workshopName', 'clientName',
+          'vehicleModel', 'vehiclePlate', 'vehicleYear', 'diagnosis',
+          'status', 'currentVersion', 'currentTotalCents',
+          'decidedVersion', 'decisionReason', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'orderId', 'ownerUid', 'workshopName', 'clientName',
+          'vehicleModel', 'vehiclePlate', 'vehicleYear', 'diagnosis',
+          'status', 'currentVersion', 'currentTotalCents',
+          'decidedVersion', 'decisionReason', 'decidedAt', 'createdAt', 'updatedAt', 'revokedAt'
+        ])
+        && isValidId(data.orderId)
+        && isValidId(data.ownerUid)
+        && data.workshopName is string && data.workshopName.size() >= 2 && data.workshopName.size() <= 80
+        && data.clientName is string && data.clientName.size() >= 2 && data.clientName.size() <= 80
+        && data.vehicleModel is string && data.vehicleModel.size() >= 2 && data.vehicleModel.size() <= 80
+        && data.vehiclePlate is string && data.vehiclePlate.size() >= 4 && data.vehiclePlate.size() <= 12
+        && data.vehiclePlate.matches('^[A-Z0-9-]{4,12}$')
+        && data.vehicleYear is int && data.vehicleYear >= 1950 && data.vehicleYear <= 2035
+        && data.diagnosis is string && data.diagnosis.size() <= 1500
+        && data.status in [
+          'AGUARDANDO_APROVACAO', 'APROVADO', 'RECUSADO',
+          'EM_EXECUCAO', 'PRONTO_ENTREGA', 'ENTREGUE'
+        ]
+        && data.currentVersion is int && data.currentVersion >= 1 && data.currentVersion <= 100
+        && data.currentTotalCents is int && data.currentTotalCents >= 0 && data.currentTotalCents <= 10000000000
+        && data.decidedVersion is int && data.decidedVersion >= 0 && data.decidedVersion <= 100
+        && data.decisionReason is string && data.decisionReason.size() <= 500
+        && (!('decidedAt' in data) || data.decidedAt == null || data.decidedAt is timestamp)
+        && (!('revokedAt' in data) || data.revokedAt is timestamp)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBudgetVersion(data) {
+      return data.keys().hasAll(['versionNumber', 'ownerUid', 'notes', 'totalCents', 'itemCount', 'createdAt'])
+        && data.keys().hasOnly(['versionNumber', 'ownerUid', 'notes', 'totalCents', 'itemCount', 'createdAt'])
+        && data.versionNumber is int && data.versionNumber >= 1 && data.versionNumber <= 100
+        && isValidId(data.ownerUid)
+        && data.notes is string && data.notes.size() <= 1000
+        && data.totalCents is int && data.totalCents >= 0 && data.totalCents <= 10000000000
+        && data.itemCount is int && data.itemCount >= 1 && data.itemCount <= 30
+        && data.createdAt is timestamp;
+    }
+
+    function isValidBudgetVersionItem(data) {
+      return data.keys().hasAll([
+          'versionNumber', 'ownerUid', 'kind', 'description',
+          'quantity', 'unitPriceCents', 'totalCents', 'sortOrder'
+        ])
+        && data.keys().hasOnly([
+          'versionNumber', 'ownerUid', 'kind', 'description',
+          'quantity', 'unitPriceCents', 'totalCents', 'sortOrder'
+        ])
+        && data.versionNumber is int && data.versionNumber >= 1 && data.versionNumber <= 100
+        && isValidId(data.ownerUid)
+        && data.kind in ['PECA', 'SERVICO']
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 200
+        && (data.quantity is int || data.quantity is float) && data.quantity > 0 && data.quantity <= 1000
+        && data.unitPriceCents is int && data.unitPriceCents >= 0 && data.unitPriceCents <= 100000000
+        && data.totalCents is int && data.totalCents >= 0 && data.totalCents <= 10000000000
+        && data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 50;
+    }
+
+    function isValidVersionDecision(data) {
+      return data.keys().hasAll(['versionNumber', 'decision', 'reason', 'createdAt'])
+        && data.keys().hasOnly(['versionNumber', 'decision', 'reason', 'createdAt'])
+        && data.versionNumber is int && data.versionNumber >= 1 && data.versionNumber <= 100
+        && data.decision in ['APROVADO', 'RECUSADO']
+        && data.reason is string && data.reason.size() <= 500
+        && (data.decision == 'RECUSADO' || data.reason == '')
+        && data.createdAt is timestamp;
+    }
+
+    function isValidTimelineEvent(data) {
+      return data.keys().hasAll(['type', 'versionNumber', 'actorRole', 'description', 'createdAt'])
+        && data.keys().hasOnly(['type', 'versionNumber', 'actorRole', 'description', 'createdAt'])
+        && data.type in [
+          'ATENDIMENTO_CRIADO', 'ORCAMENTO_PUBLICADO', 'CLIENTE_APROVOU',
+          'CLIENTE_RECUSOU', 'EXECUCAO_INICIADA', 'PRONTO_ENTREGA', 'VEICULO_ENTREGUE',
+          'ENTREGA_RETIFICADA'
+        ]
+        && data.versionNumber is int && data.versionNumber >= 0 && data.versionNumber <= 100
+        && data.actorRole in ['OFICINA', 'CLIENTE']
+        && data.description is string && data.description.size() >= 2 && data.description.size() <= 300
+        && data.createdAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // 1. Perfil da Oficina (/workshops/{uid})
+    // -------------------------------------------------------------------------
+    match /workshops/{uid} {
+      allow get: if isSignedIn() && isEmailVerified() && isValidId(uid) && request.auth.uid == uid;
+      allow list: if false;
+      allow create: if isSignedIn() && isEmailVerified() && isValidId(uid)
+        && request.auth.uid == uid
+        && isValidWorkshopProfile(incoming())
+        && incoming().ownerUid == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn() && isEmailVerified() && isValidId(uid)
+        && request.auth.uid == uid
+        && isValidWorkshopProfile(incoming())
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().diff(existing()).affectedKeys().hasOnly(['workshopName', 'neighborhood', 'updatedAt'])
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // 2. Atendimentos Privados da Oficina (/serviceOrders/{orderId})
+    // -------------------------------------------------------------------------
+    match /serviceOrders/{orderId} {
+      allow get: if isSignedIn() && isEmailVerified() && isValidId(orderId)
+        && existing().ownerUid == request.auth.uid;
+
+      allow list: if isSignedIn() && isEmailVerified()
+        && existing().ownerUid == request.auth.uid;
+
+      allow create: if isSignedIn() && isEmailVerified() && isValidId(orderId)
+        && isValidServiceOrder(incoming())
+        && incoming().ownerUid == request.auth.uid
+        && incoming().status == 'RASCUNHO'
+        && incoming().currentVersion == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      // Retificação: uma entrega marcada por engano pode voltar a aguardar retirada.
+      allow update: if isSignedIn() && isEmailVerified() && isValidId(orderId)
+        && existing().ownerUid == request.auth.uid
+        && existing().status == 'ENTREGUE'
+        && incoming().status == 'PRONTO_ENTREGA'
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && incoming().updatedAt == request.time
+        && getAfter(/databases/$(database)/documents/consultas/$(existing().publicToken)).data.status == 'PRONTO_ENTREGA';
+
+      allow update: if isSignedIn() && isEmailVerified() && isValidId(orderId)
+        && existing().status != 'ENTREGUE'
+        && isValidServiceOrder(incoming())
+        && existing().ownerUid == request.auth.uid
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().publicToken == existing().publicToken
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Ação 1: Editar dados básicos / diagnóstico antes da conclusão
+          (
+            existing().status in ['RASCUNHO', 'AGUARDANDO_APROVACAO', 'RECUSADO']
+            && incoming().status == existing().status
+            && incoming().currentVersion == existing().currentVersion
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'workshopName', 'clientName', 'clientContact', 'vehicleModel',
+              'vehiclePlate', 'vehicleYear', 'reportedIssue', 'diagnosis', 'updatedAt'
+            ])
+          )
+          ||
+          // Ação 2: Publicar v1 ou v2+ sincronizado com /consultas/{publicToken}
+          (
+            incoming().status == 'AGUARDANDO_APROVACAO'
+            && incoming().currentVersion == existing().currentVersion + 1
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'workshopName', 'diagnosis', 'status', 'currentVersion', 'updatedAt'
+            ])
+            && getAfter(/databases/$(database)/documents/consultas/$(existing().publicToken)).data.currentVersion == incoming().currentVersion
+            && getAfter(/databases/$(database)/documents/consultas/$(existing().publicToken)).data.status == 'AGUARDANDO_APROVACAO'
+          )
+          ||
+          // Ação 3: Sincronizar ou avançar status operacional com o Master Gate /consultas/{publicToken}
+          (
+            incoming().status in ['APROVADO', 'RECUSADO', 'EM_EXECUCAO', 'PRONTO_ENTREGA', 'ENTREGUE']
+            && incoming().currentVersion == existing().currentVersion
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+            && getAfter(/databases/$(database)/documents/consultas/$(existing().publicToken)).data.status == incoming().status
+          )
+        );
+
+      allow delete: if isSignedIn() && isEmailVerified() && isValidId(orderId)
+        && existing().ownerUid == request.auth.uid
+        && existing().status == 'RASCUNHO';
+
+      // Itens de orçamento em rascunho (/serviceOrders/{orderId}/draftItems/{itemId})
+      match /draftItems/{itemId} {
+        allow get: if isSignedIn() && isEmailVerified() && isValidId(orderId) && isValidId(itemId)
+          && get(/databases/$(database)/documents/serviceOrders/$(orderId)).data.ownerUid == request.auth.uid;
+
+        allow list: if isSignedIn() && isEmailVerified() && isValidId(orderId)
+          && existing().ownerUid == request.auth.uid;
+
+        allow create: if isSignedIn() && isEmailVerified() && isValidId(orderId) && isValidId(itemId)
+          && isValidDraftItem(incoming())
+          && incoming().ownerUid == request.auth.uid
+          && incoming().updatedAt == request.time
+          && getAfter(/databases/$(database)/documents/serviceOrders/$(orderId)).data.ownerUid == request.auth.uid
+          && getAfter(/databases/$(database)/documents/serviceOrders/$(orderId)).data.status != 'ENTREGUE';
+
+        allow update: if isSignedIn() && isEmailVerified() && isValidId(orderId) && isValidId(itemId)
+          && isValidDraftItem(incoming())
+          && existing().ownerUid == request.auth.uid
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'kind', 'description', 'quantity', 'unitPriceCents', 'totalCents', 'sortOrder', 'updatedAt'
+          ])
+          && get(/databases/$(database)/documents/serviceOrders/$(orderId)).data.ownerUid == request.auth.uid
+          && get(/databases/$(database)/documents/serviceOrders/$(orderId)).data.status != 'ENTREGUE';
+
+        allow delete: if isSignedIn() && isEmailVerified() && isValidId(orderId) && isValidId(itemId)
+          && existing().ownerUid == request.auth.uid
+          && get(/databases/$(database)/documents/serviceOrders/$(orderId)).data.ownerUid == request.auth.uid;
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. Consulta Pública por Token (/consultas/{token})
+    // -------------------------------------------------------------------------
+    match /consultas/{token} {
+      // Leitura pública pontual SOMENTE por token longo não adivinhável (sem listagem anônima)
+      allow get: if isValidToken(token)
+        && (!('revokedAt' in existing())
+          || (isSignedIn() && isEmailVerified() && existing().ownerUid == request.auth.uid));
+
+      // Listagem permitida apenas para a oficina autenticada consultar seus próprios atendimentos
+      allow list: if isSignedIn() && isEmailVerified()
+        && existing().ownerUid == request.auth.uid;
+
+      // Revogação definitiva do endereço compartilhado, sem apagar o histórico.
+      allow update: if isSignedIn() && isEmailVerified() && isValidToken(token)
+        && existing().ownerUid == request.auth.uid
+        && !('revokedAt' in existing())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['revokedAt', 'updatedAt'])
+        && isValidPublicConsulta(incoming())
+        && incoming().revokedAt == request.time
+        && incoming().updatedAt == request.time;
+
+      // Criação (publicação da v1) apenas pela oficina dona do atendimento
+      allow create: if isSignedIn() && isEmailVerified() && isValidToken(token)
+        && isValidPublicConsulta(incoming())
+        && incoming().ownerUid == request.auth.uid
+        && incoming().currentVersion == 1
+        && incoming().status == 'AGUARDANDO_APROVACAO'
+        && incoming().decidedVersion == 0
+        && incoming().decisionReason == ''
+        && (!('decidedAt' in incoming()) || incoming().decidedAt == null)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/serviceOrders/$(incoming().orderId))
+        && get(/databases/$(database)/documents/serviceOrders/$(incoming().orderId)).data.ownerUid == request.auth.uid
+        && get(/databases/$(database)/documents/serviceOrders/$(incoming().orderId)).data.publicToken == token
+        && existsAfter(/databases/$(database)/documents/consultas/$(token)/versions/1);
+
+      allow update: if isSignedIn() && isEmailVerified() && isValidToken(token)
+        && existing().ownerUid == request.auth.uid
+        && existing().status == 'ENTREGUE'
+        && incoming().status == 'PRONTO_ENTREGA'
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && incoming().updatedAt == request.time
+        && getAfter(/databases/$(database)/documents/serviceOrders/$(existing().orderId)).data.status == 'PRONTO_ENTREGA';
+
+      allow update: if isValidToken(token)
+        && isValidPublicConsulta(incoming())
+        && !('revokedAt' in existing())
+        && existing().status != 'ENTREGUE'
+        && incoming().orderId == existing().orderId
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // -------------------------------------------------------------------
+          // Ramo Público (Cliente sem login): apenas decidir sobre a versão vigente
+          // -------------------------------------------------------------------
+          (
+            existing().status == 'AGUARDANDO_APROVACAO'
+            && existing().currentVersion >= 1
+            && request.time < get(/databases/$(database)/documents/consultas/$(token)/versions/$(string(existing().currentVersion))).data.createdAt + duration.value(7, 'd')
+            && incoming().decidedVersion == existing().currentVersion
+            && incoming().status in ['APROVADO', 'RECUSADO']
+            && (incoming().status == 'RECUSADO' || incoming().decisionReason == '')
+            && incoming().decidedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'decidedVersion', 'decisionReason', 'decidedAt', 'updatedAt'
+            ])
+            && getAfter(/databases/$(database)/documents/consultas/$(token)/decisions/$(string(existing().currentVersion))).data.decision == incoming().status
+          )
+          ||
+          // -------------------------------------------------------------------
+          // Ramo Oficina (Autenticada e proprietária)
+          // -------------------------------------------------------------------
+          (
+            isSignedIn() && isEmailVerified()
+            && existing().ownerUid == request.auth.uid
+            && (
+              // Ação O1: Nova versão após recusa, vencimento ou necessidade de aditivo.
+              (
+                (
+                  existing().status == 'RECUSADO'
+                  || existing().status == 'EM_EXECUCAO'
+                  || (
+                    existing().status == 'AGUARDANDO_APROVACAO'
+                    && request.time >= get(/databases/$(database)/documents/consultas/$(token)/versions/$(string(existing().currentVersion))).data.createdAt + duration.value(7, 'd')
+                  )
+                )
+                && incoming().status == 'AGUARDANDO_APROVACAO'
+                && incoming().currentVersion == existing().currentVersion + 1
+                && incoming().decidedVersion == 0
+                && incoming().decisionReason == ''
+                && (!('decidedAt' in incoming()) || incoming().decidedAt == null)
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'workshopName', 'diagnosis', 'status', 'currentVersion',
+                  'currentTotalCents', 'decidedVersion', 'decisionReason', 'decidedAt', 'updatedAt'
+                ])
+                && existsAfter(/databases/$(database)/documents/consultas/$(token)/versions/$(string(incoming().currentVersion)))
+              )
+              ||
+              // Ação O2: Iniciar execução somente após aprovação explícita da versão vigente
+              (
+                existing().status == 'APROVADO'
+                && existing().decidedVersion == existing().currentVersion
+                && get(/databases/$(database)/documents/consultas/$(token)/decisions/$(string(existing().currentVersion))).data.decision == 'APROVADO'
+                && incoming().status == 'EM_EXECUCAO'
+                && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+              )
+              ||
+              // Ação O3: Marcar como Pronto para entrega
+              (
+                existing().status == 'EM_EXECUCAO'
+                && incoming().status == 'PRONTO_ENTREGA'
+                && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+              )
+              ||
+              // Ação O4: Marcar como Entregue (estado terminal)
+              (
+                existing().status == 'PRONTO_ENTREGA'
+                && incoming().status == 'ENTREGUE'
+                && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+              )
+            )
+          )
+        );
+
+      allow delete: if false;
+
+      // Versões publicadas do orçamento (100% imutáveis)
+      match /versions/{versionId} {
+        allow get: if isValidToken(token) && isValidId(versionId)
+          && exists(/databases/$(database)/documents/consultas/$(token))
+          && canReadConsultation(token);
+        allow list: if isValidToken(token)
+          && exists(/databases/$(database)/documents/consultas/$(token))
+          && canReadConsultation(token);
+
+        allow create: if isSignedIn() && isEmailVerified()
+          && isValidToken(token) && isValidId(versionId)
+          && isValidBudgetVersion(incoming())
+          && incoming().ownerUid == request.auth.uid
+          && versionId == string(incoming().versionNumber)
+          && incoming().createdAt == request.time
+          && getAfter(/databases/$(database)/documents/consultas/$(token)).data.ownerUid == request.auth.uid
+          && getAfter(/databases/$(database)/documents/consultas/$(token)).data.currentVersion == incoming().versionNumber
+          && getAfter(/databases/$(database)/documents/consultas/$(token)).data.status == 'AGUARDANDO_APROVACAO';
+
+        allow update, delete: if false;
+
+        // Itens imutáveis da versão publicada
+        match /items/{itemId} {
+          allow get: if isValidToken(token) && isValidId(versionId) && isValidId(itemId)
+            && exists(/databases/$(database)/documents/consultas/$(token)/versions/$(versionId))
+            && canReadConsultation(token);
+          allow list: if isValidToken(token) && isValidId(versionId)
+            && exists(/databases/$(database)/documents/consultas/$(token)/versions/$(versionId))
+            && canReadConsultation(token);
+
+          allow create: if isSignedIn() && isEmailVerified()
+            && isValidToken(token) && isValidId(versionId) && isValidId(itemId)
+            && isValidBudgetVersionItem(incoming())
+            && incoming().ownerUid == request.auth.uid
+            && versionId == string(incoming().versionNumber)
+            && getAfter(/databases/$(database)/documents/consultas/$(token)/versions/$(versionId)).data.ownerUid == request.auth.uid;
+
+          allow update, delete: if false;
+        }
+      }
+
+      // Decisão única e imutável vinculada exatamente à versão vigente
+      match /decisions/{versionId} {
+        allow get: if isValidToken(token) && isValidId(versionId)
+          && exists(/databases/$(database)/documents/consultas/$(token))
+          && canReadConsultation(token);
+        allow list: if isValidToken(token)
+          && exists(/databases/$(database)/documents/consultas/$(token))
+          && canReadConsultation(token);
+
+        allow create: if isValidToken(token) && isValidId(versionId)
+          && isValidVersionDecision(incoming())
+          && incoming().createdAt == request.time
+          && get(/databases/$(database)/documents/consultas/$(token)).data.status == 'AGUARDANDO_APROVACAO'
+          && request.time < get(/databases/$(database)/documents/consultas/$(token)/versions/$(versionId)).data.createdAt + duration.value(7, 'd')
+          && versionId == string(get(/databases/$(database)/documents/consultas/$(token)).data.currentVersion)
+          && incoming().versionNumber == get(/databases/$(database)/documents/consultas/$(token)).data.currentVersion
+          && getAfter(/databases/$(database)/documents/consultas/$(token)).data.status == incoming().decision
+          && getAfter(/databases/$(database)/documents/consultas/$(token)).data.decidedVersion == incoming().versionNumber;
+
+        allow update, delete: if false;
+      }
+
+      // Linha do tempo imutável (append-only)
+      match /timeline/{eventId} {
+        allow get: if isValidToken(token) && isValidId(eventId)
+          && exists(/databases/$(database)/documents/consultas/$(token))
+          && canReadConsultation(token);
+        allow list: if isValidToken(token)
+          && exists(/databases/$(database)/documents/consultas/$(token))
+          && canReadConsultation(token);
+
+        allow create: if isValidToken(token) && isValidId(eventId)
+          && isValidTimelineEvent(incoming())
+          && incoming().createdAt == request.time
+          && (
+            // Evento criado pela oficina dona do atendimento
+            (
+              isSignedIn() && isEmailVerified()
+              && incoming().actorRole == 'OFICINA'
+              && getAfter(/databases/$(database)/documents/consultas/$(token)).data.ownerUid == request.auth.uid
+            )
+            ||
+            // Evento criado pelo cliente somente no ato atômico de decisão da versão vigente
+            (
+              incoming().actorRole == 'CLIENTE'
+              && incoming().type in ['CLIENTE_APROVOU', 'CLIENTE_RECUSOU']
+              && get(/databases/$(database)/documents/consultas/$(token)).data.status == 'AGUARDANDO_APROVACAO'
+              && request.time < get(/databases/$(database)/documents/consultas/$(token)/versions/$(string(incoming().versionNumber))).data.createdAt + duration.value(7, 'd')
+              && incoming().versionNumber == get(/databases/$(database)/documents/consultas/$(token)).data.currentVersion
+              && getAfter(/databases/$(database)/documents/consultas/$(token)).data.status == (
+                incoming().type == 'CLIENTE_APROVOU' ? 'APROVADO' : 'RECUSADO'
+              )
+            )
+          );
+
+        allow update, delete: if false;
+      }
+    }
+  }
+}
