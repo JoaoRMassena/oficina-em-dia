@@ -1,15 +1,15 @@
-/** A etiqueta com o nível de óleo e as marcas da vareta. Mesma geometria de public/favicon.svg. */
+/**
+ * A vareta vista de frente: a argola de puxar forma um O, a haste curta leva a marca e a ponta guarda o óleo.
+ * Mesma geometria de public/favicon.svg. `invertida` é para fundo petróleo.
+ */
 export function Marca({ invertida = false, className = 'h-8 w-8' }: { invertida?: boolean; className?: string }) {
-  const corpo = invertida ? '#fbfcfb' : '#0e3b40';
-  const marcas = invertida ? '#0e3b40' : '#fbfcfb';
+  const metal = invertida ? '#fbfcfb' : '#0e3b40';
   return (
     <svg viewBox="0 0 32 32" aria-hidden="true" className={`shrink-0 ${className}`}>
-      <path d="M5 1H21L31 11V27Q31 31 27 31H5Q1 31 1 27V5Q1 1 5 1Z" fill={corpo} />
-      <path d="M1 19Q8 16.5 16 19T31 19V27Q31 31 27 31H5Q1 31 1 27Z" fill="#e8501f" />
-      {/* sobre o óleo, a marca é sempre clara */}
-      <path d="M7 7H15M7 13H12M7 19H15" stroke={marcas} strokeWidth="2.6" />
-      <path d="M7 25H12" stroke="#fbfcfb" strokeWidth="2.6" />
-      <path d="M21 1L31 11H24Q21 11 21 8Z" fill="#8fb0ae" />
+      <circle cx="16" cy="9" r="6.5" fill="none" stroke={metal} strokeWidth="5" />
+      <rect x="8" y="16" width="16" height="3.5" rx="1" fill={metal} />
+      <path d="M11.5 19.5H20.5V22H11.5Z" fill={metal} />
+      <path d="M11.5 23.5H20.5V28Q20.5 32 16 32Q11.5 32 11.5 28Z" fill="#e8501f" />
     </svg>
   );
 }
