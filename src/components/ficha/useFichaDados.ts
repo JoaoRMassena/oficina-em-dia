@@ -50,11 +50,13 @@ export function useFichaDados(order: ServiceOrder, propConsulta: PublicConsulta 
     let active = true;
     for (const v of versions) {
       if (!versionItemsMap[v.versionNumber]) {
-        void fetchVersionItems(order.publicToken, v.versionNumber).then((items) => {
-          if (active) {
-            setVersionItemsMap((prev) => ({ ...prev, [v.versionNumber]: items }));
-          }
-        });
+        fetchVersionItems(order.publicToken, v.versionNumber).then(
+          (items) => {
+            if (active) setVersionItemsMap((prev) => ({ ...prev, [v.versionNumber]: items }));
+          },
+          // o serviço já registrou o erro; a versão fica sem itens até a próxima leitura
+          () => {},
+        );
       }
     }
     return () => {
