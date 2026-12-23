@@ -10,7 +10,6 @@
 @theme {
   --font-sans: "Barlow", system-ui, sans-serif;
   --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
-  --font-mono: "Barlow", system-ui, sans-serif;
 
   /* 60: chapa */
   --color-chapa: #e9eeec;
@@ -29,12 +28,6 @@
   --color-aprovado: #1f7a4d;
   --color-aguardando: #8a5a00;
   --color-recusado: #a3182f;
-
-  /* Telas ainda não redesenhadas (ficha, consulta e janelas). Remover junto com elas. */
-  --color-navy-950: #06272b;
-  --color-navy-900: #0e3b40;
-  --color-navy-800: #154a50;
-  --color-navy-700: #1b535a;
 
   --radius-xs: 2px;
   --radius-sm: 3px;

@@ -1,4 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { podeDecidir } from '../../domain/decisao';
+import { isExpired } from '../../domain/proposalPolicy';
+import { criarTrava } from '../../domain/trava';
 import { fetchVersionItems, submitClientDecision, subscribePublicConsulta } from '../../services/workshopService';
 import type {
   BudgetVersion,
@@ -8,6 +11,7 @@ import type {
   TimelineEvent,
   VersionDecision,
 } from '../../types/workshop';
+import { useAgora } from '../useAgora';
 
 export function useConsulta(token: string) {
   const [consulta, setConsulta] = useState<PublicConsulta | null>(null);
@@ -23,13 +27,9 @@ export function useConsulta(token: string) {
   const [rejectionReason, setRejectionReason] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [showOldVersions, setShowOldVersions] = useState(false);
-  const [now, setNow] = useState(() => new Date());
-
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(new Date()), 60_000);
-    return () => window.clearInterval(timer);
-  }, []);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const now = useAgora();
+  const travar = useRef(criarTrava()).current;
 
   useEffect(() => {
     setLoading(true);
@@ -60,11 +60,14 @@ export function useConsulta(token: string) {
     let active = true;
     for (const v of versions) {
       if (!versionItemsMap[v.versionNumber]) {
-        void fetchVersionItems(token, v.versionNumber).then((items) => {
-          if (active) {
-            setVersionItemsMap((prev) => ({ ...prev, [v.versionNumber]: items }));
-          }
-        });
+        fetchVersionItems(token, v.versionNumber).then(
+          (items) => {
+            if (active) setVersionItemsMap((prev) => ({ ...prev, [v.versionNumber]: items }));
+          },
+          (err: Error) => {
+            if (active) setLoadError(err.message);
+          },
+        );
       }
     }
     return () => {
@@ -72,31 +75,47 @@ export function useConsulta(token: string) {
     };
   }, [versions, token, versionItemsMap]);
 
-  const handleConfirmDecision = async () => {
-    if (!consulta || !pendingDecision) return;
-    setSubmitting(true);
-    setActionError(null);
-    try {
-      await submitClientDecision({
-        token: consulta.token,
-        currentVersion: consulta.currentVersion,
-        decision: pendingDecision,
-        reason: rejectionReason,
-      });
-      setPendingDecision(null);
-      setRejectionReason('');
-    } catch (err) {
-      setActionError(
-        err instanceof Error
-          ? err.message
-          : 'Não foi possível registrar a sua decisão. Tente novamente.'
-      );
-    } finally {
-      setSubmitting(false);
-    }
-  };
+  const confirmar = () =>
+    travar('decidir', async () => {
+      if (!consulta || !pendingDecision) return;
+      setSubmitting(true);
+      setActionError(null);
+      try {
+        await submitClientDecision({
+          token: consulta.token,
+          currentVersion: consulta.currentVersion,
+          decision: pendingDecision,
+          reason: rejectionReason,
+        });
+        setPendingDecision(null);
+        setRejectionReason('');
+      } catch (err) {
+        setActionError(err instanceof Error ? err.message : 'Não foi possível registrar a sua decisão. Tente de novo.');
+      } finally {
+        setSubmitting(false);
+      }
+    });
+
+  const versao = versions.find((v) => v.versionNumber === consulta?.currentVersion);
+  const vencida = isExpired(versao?.createdAt, now);
+  const itens = consulta ? versionItemsMap[consulta.currentVersion] : undefined;
+  const podeResponder = consulta
+    ? podeDecidir({
+        status: consulta.status,
+        temVersao: Boolean(versao),
+        itensCarregados: Boolean(itens),
+        vencida,
+        jaDecidiu: Boolean(decisions[consulta.currentVersion]),
+      })
+    : false;
 
   return {
-    consulta, setConsulta, versions, setVersions, decisions, setDecisions, timeline, setTimeline, versionItemsMap, setVersionItemsMap, loading, setLoading, notFound, setNotFound, pendingDecision, setPendingDecision, rejectionReason, setRejectionReason, submitting, setSubmitting, actionError, setActionError, showOldVersions, setShowOldVersions, now, setNow, handleConfirmDecision,
+    consulta, loading, notFound, decisions, timeline, versionItemsMap, versao, vencida, itens, podeResponder, now,
+    anteriores: versions.filter((v) => v.versionNumber !== consulta?.currentVersion),
+    execucaoIniciada: timeline.some((e) => e.type === 'EXECUCAO_INICIADA'),
+    pendingDecision, setPendingDecision, rejectionReason, setRejectionReason, submitting, actionError, loadError,
+    confirmar,
   };
 }
+
+export type Consulta = Omit<ReturnType<typeof useConsulta>, 'consulta'> & { consulta: PublicConsulta };
