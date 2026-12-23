@@ -6,7 +6,10 @@ coverage/
 *.log
 .env*
 !.env.example
+!.env.emulador
 .firebase/
 .firebaserc
 firebase-applet-config.json
 .claude/settings.local.json
+firebase.local.json
+*-debug.log

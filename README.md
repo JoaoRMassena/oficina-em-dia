@@ -7,7 +7,7 @@ MVP web em português do Brasil para pequenas oficinas mecânicas independentes 
 - **Autenticação:** Firebase Authentication (Login com Google para a oficina; acesso do cliente sem login por token)
 - **Persistência:** Cloud Firestore (coleções isoladas por oficina + consulta pública token-gated)
 - **Regras de Segurança:** `firestore.rules` (validado com `@firebase/eslint-plugin-security-rules`)
-- **Banco:** instância nomeada do Firestore configurada em `firebase-applet-config.json` e `firebase.json`.
+- **Banco:** `(default)`, ou um banco nomeado informado por variável de ambiente (ver `docs/setup.md`).
 
 ## Estrutura de Coleções Firestore
 - `/workshops/{uid}`: perfil privado da oficina (nome e bairro).
@@ -28,16 +28,5 @@ Cada versão vale sete dias. O mesmo link mostra a versão atual e o histórico;
 
 Para verificar as exceções, tente decidir uma versão vencida ou antiga, publicar um aditivo durante a execução e revogar um link de teste. Use somente dados fictícios.
 
-## Configuração manual caso porte para outro projeto Firebase
-- As credenciais do projeto atual estão em `firebase-applet-config.json` e as regras já foram implantadas neste ambiente.
-- Caso use um novo projeto Firebase próprio:
-  1. Ative o provedor **Google** em *Firebase Authentication > Sign-in method*.
-  2. Adicione seu domínio em *Authentication > Settings > Authorized domains*.
-  3. Implante o conteúdo de `firestore.rules` no seu banco Firestore.
-
-## Compilação e publicação
-- O ZIP exportado do AI Studio usa `bun.lock`, atualizado com a dependência de teste. Para reproduzir no Bun, instale as dependências e execute `bun run build`, `bun run lint` e `bun run test`. Neste computador, a compilação também foi validada com npm e `--legacy-peer-deps`.
-- Execute `npm run test:rules` dentro do emulador Firestore. O comando completo está em `docs/quality.md`.
-- `firebase.json` publica `dist/` no Firebase Hosting, encaminha as rotas para `index.html` e aponta as regras para o banco Firestore nomeado já provisionado. `.firebaserc` seleciona o projeto correto.
-- Depois de autenticar o Firebase CLI, execute `firebase deploy --only firestore:rules,hosting`. Confirme que o domínio consta nos domínios autorizados do Firebase Authentication e teste o painel e `/consulta/<token>` no endereço público.
-- O projeto está no plano Spark. A publicação usa Hosting estático e não depende de Cloud Run ou de ativação de faturamento.
+## Preparação, emuladores e publicação
+Veja `docs/setup.md`.

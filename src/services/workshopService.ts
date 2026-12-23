@@ -812,3 +812,11 @@ export async function fetchVersionItems(
     handleFirestoreError(error, OperationType.LIST, path);
   }
 }
+
+/** Somente leitura: diz se o serviço já começou, para distinguir um aditivo de uma nova proposta. */
+export async function houveExecucao(token: string): Promise<boolean> {
+  const eventos = await getDocs(
+    query(collection(db, 'consultas', token, 'timeline'), where('type', '==', 'EXECUCAO_INICIADA'))
+  );
+  return !eventos.empty;
+}

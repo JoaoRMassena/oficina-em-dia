@@ -1,20 +1,53 @@
 @import "tailwindcss";
+@import "@fontsource/barlow/latin-400.css";
+@import "@fontsource/barlow/latin-500.css";
+@import "@fontsource/barlow/latin-600.css";
+@import "@fontsource/barlow-condensed/latin-600.css";
+@import "@fontsource/barlow-condensed/latin-700.css";
+@import "./components/objetos/objetos.css";
 
 @theme {
-  --font-display: "Plus Jakarta Sans", system-ui, sans-serif;
-  --font-sans: "DM Sans", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
-  --color-navy-950: #071426;
-  --color-navy-900: #0b1f3a;
-  --color-navy-800: #122e54;
-  --color-navy-700: #1b4275;
+  --font-sans: "Barlow", system-ui, sans-serif;
+  --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --font-mono: "Barlow", system-ui, sans-serif;
+
+  /* 60: chapa */
+  --color-chapa: #e9eeec;
+  --color-superficie: #fbfcfb;
+  --color-linha: #c9d3d0;
+  /* 30: petróleo */
+  --color-petroleo: #0e3b40;
+  --color-petroleo-claro: #1b535a;
+  --color-tinta: #0b2a2e;
+  --color-apoio: #4a6266;
+  /* 10: zarcão, só na ação principal e no nível da vareta */
+  --color-zarcao: #cf4317;
+  --color-zarcao-escuro: #a93510;
+  --color-zarcao-vivo: #e8501f;
+  /* sinais funcionais, sempre com texto ou ícone */
+  --color-aprovado: #1f7a4d;
+  --color-aguardando: #8a5a00;
+  --color-recusado: #a3182f;
+
+  /* Telas ainda não redesenhadas (ficha, consulta e janelas). Remover junto com elas. */
+  --color-navy-950: #06272b;
+  --color-navy-900: #0e3b40;
+  --color-navy-800: #154a50;
+  --color-navy-700: #1b535a;
+
+  --radius-xs: 2px;
+  --radius-sm: 3px;
+  --radius-md: 4px;
+  --radius-lg: 4px;
+  --radius-xl: 4px;
+  --radius-2xl: 4px;
 }
 
 @layer base {
   body {
     font-family: var(--font-sans);
-    background-color: #f8fafc;
-    color: #0f172a;
+    background-color: var(--color-chapa);
+    color: var(--color-tinta);
   }
 
   h1,
@@ -22,6 +55,11 @@
   h3,
   h4 {
     font-family: var(--font-display);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-zarcao-vivo);
+    outline-offset: 2px;
   }
 }
 

@@ -1,0 +1,115 @@
+.patio-lista {
+  border: 1px solid var(--color-linha);
+  border-top: 0;
+  background: var(--color-superficie);
+  container-type: inline-size;
+}
+
+/* celular: cartão empilhado */
+.patio-linha {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    "placa valor"
+    "carro carro"
+    "vareta vareta"
+    "acao acao";
+  align-items: center;
+  gap: 0.75rem 1rem;
+  padding: 1rem;
+}
+
+.patio-linha:has(.patio-selo) {
+  grid-template-areas:
+    "placa valor"
+    "carro carro"
+    "vareta vareta"
+    "selo acao";
+}
+
+.patio-linha + .patio-linha {
+  border-top: 1px solid var(--color-linha);
+}
+
+.patio-linha:hover {
+  background: #f1f5f3;
+}
+
+.patio-selo {
+  justify-self: start;
+}
+
+.patio-valor {
+  justify-self: end;
+  text-align: right;
+}
+
+.patio-acao {
+  min-height: 2.75rem;
+  cursor: pointer;
+  border: 1.5px solid var(--color-linha);
+  border-radius: 4px;
+  padding: 0.5rem 0.875rem;
+  color: var(--color-petroleo);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.patio-acao--voce {
+  border-color: var(--color-petroleo);
+  background: var(--color-petroleo);
+  color: var(--color-superficie);
+}
+
+.patio-acao::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.patio-linha:hover .patio-acao {
+  border-color: var(--color-petroleo);
+}
+
+.patio-linha:hover .patio-acao--voce {
+  background: var(--color-petroleo-claro);
+}
+
+.patio-acao:focus-visible {
+  outline: none;
+}
+
+.patio-linha:focus-within {
+  outline: 3px solid var(--color-zarcao-vivo);
+  outline-offset: -3px;
+}
+
+@container (min-width: 36rem) {
+  .patio-linha,
+  .patio-linha:has(.patio-selo) {
+    grid-template-columns: 6.5rem minmax(0, 1fr) 7rem 12rem;
+    grid-template-areas:
+      "placa carro carro valor"
+      "vareta vareta selo acao";
+  }
+
+  .patio-selo {
+    justify-self: end;
+  }
+
+  .patio-linha > .vareta {
+    max-width: 22rem;
+  }
+}
+
+@container (min-width: 62rem) {
+  .patio-linha,
+  .patio-linha:has(.patio-selo) {
+    grid-template-columns: 6.5rem minmax(0, 1fr) 14rem 6.25rem 8rem 11.5rem;
+    grid-template-areas: "placa carro vareta selo valor acao";
+    column-gap: 1.25rem;
+    padding: 0.875rem 1.25rem;
+  }
+}

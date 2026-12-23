@@ -1,13 +1,26 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider } from 'firebase/auth';
-import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
-import firebaseConfig from '../../firebase-applet-config.json';
+import { connectAuthEmulator, getAuth, GoogleAuthProvider } from 'firebase/auth';
+import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore';
+import { EMULADOR, lerConfiguracao, type Ambiente } from './firebaseConfig';
 
-const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+// Fora do Vite (scripts/seed-emulador.ts, via tsx) não existe import.meta.env.
+const ambiente: Ambiente =
+  import.meta.env ?? (globalThis as { process?: { env: Ambiente } }).process?.env ?? {};
+const configuracao = lerConfiguracao(ambiente);
+if (configuracao.ok === false) {
+  throw new Error(`Configuração do Firebase incompleta: ${configuracao.faltando.join(', ')}`);
+}
+
+const app = initializeApp(configuracao.opcoes);
+export const db = getFirestore(app, configuracao.bancoId);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
+
+if (configuracao.emuladores) {
+  connectAuthEmulator(auth, `http://${EMULADOR.host}:${EMULADOR.auth}`, { disableWarnings: true });
+  connectFirestoreEmulator(db, EMULADOR.host, EMULADOR.firestore);
+}
 
 export enum OperationType {
   CREATE = 'create',
@@ -60,15 +73,3 @@ export function handleFirestoreError(
   console.error('Firestore Error:', JSON.stringify(errInfo));
   throw new Error(JSON.stringify(errInfo));
 }
-
-async function testConnection(): Promise<void> {
-  try {
-    await getDocFromServer(doc(db, 'test', 'connection'));
-  } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Por favor, verifique a configuração do Firebase.');
-    }
-  }
-}
-
-void testConnection();
