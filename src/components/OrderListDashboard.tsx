@@ -176,7 +176,6 @@ export const OrderListDashboard: React.FC<OrderListDashboardProps> = ({
                 ))}
               </select>
             </label>
-            <span className="self-start sm:self-auto">{exemplo}</span>
           </div>
         )}
       </div>
@@ -231,7 +230,10 @@ export const OrderListDashboard: React.FC<OrderListDashboardProps> = ({
           </button>
         </div>
       ) : (
-        GRUPOS.map((g) => grupo(g.id, g.titulo))
+        <>
+          {GRUPOS.map((g) => grupo(g.id, g.titulo))}
+          <p className="mt-10">{exemplo}</p>
+        </>
       )}
     </main>
   );
