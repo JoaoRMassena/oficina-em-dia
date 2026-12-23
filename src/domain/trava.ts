@@ -1,13 +1,13 @@
-/** Enquanto uma ação está em andamento, novas chamadas são ignoradas. */
+/** Enquanto uma ação está em andamento, repetições dela são ignoradas; outras ações seguem. */
 export function criarTrava() {
-  let ocupada = false;
-  return async function travar<T>(acao: () => Promise<T>): Promise<T | undefined> {
-    if (ocupada) return undefined;
-    ocupada = true;
+  const ocupadas = new Set<string>();
+  return async function travar<T>(chave: string, acao: () => Promise<T>): Promise<T | undefined> {
+    if (ocupadas.has(chave)) return undefined;
+    ocupadas.add(chave);
     try {
       return await acao();
     } finally {
-      ocupada = false;
+      ocupadas.delete(chave);
     }
   };
 }
