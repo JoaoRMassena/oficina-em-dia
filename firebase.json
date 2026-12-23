@@ -1,0 +1,14 @@
+{
+  "firestore": [{
+    "database": "ai-studio-58e8e591-6afc-449b-9eae-5b92959840f3",
+    "rules": "firestore.rules"
+  }],
+  "emulators": {
+    "firestore": { "port": 8080 }
+  },
+  "hosting": {
+    "public": "dist",
+    "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+    "rewrites": [{ "source": "**", "destination": "/index.html" }]
+  }
+}

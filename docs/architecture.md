@@ -1,0 +1,5 @@
+# Arquitetura
+
+Frontend React 19, TypeScript, Vite e Tailwind CSS. Firebase Authentication autentica a conta responsável pela oficina pelo Google. Cloud Firestore persiste atendimentos privados, rascunhos e consultas públicas no banco nomeado `ai-studio-58e8e591-6afc-449b-9eae-5b92959840f3`. `src/services/workshopService.ts` concentra as operações e assinaturas; `src/domain/proposalPolicy.ts` calcula o prazo de sete dias. `firestore.rules` protege a versão vigente, o prazo, a revogação e o isolamento por oficina. Firebase Hosting publica `dist/` e redireciona rotas como `/consulta/<token>` para a aplicação.
+
+O link público é um token de 32 caracteres gerado com `crypto.getRandomValues`. O documento privado guarda o contato; a consulta pública contém nome, veículo, diagnóstico e valores. A revogação é definitiva para o atendimento e bloqueia leitura pública da consulta e do histórico. A retificação de uma entrega indevida atualiza os dois registros de status no mesmo lote e acrescenta um evento, preservando os anteriores. Não há papéis internos separados nem rotina própria de backup ou descarte automático.
