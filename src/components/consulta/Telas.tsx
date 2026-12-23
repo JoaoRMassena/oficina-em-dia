@@ -12,6 +12,23 @@ export function Carregando({ volta }: { volta: Volta }) {
   );
 }
 
+export function SemConexao({ volta, onRetry }: { volta: Volta; onRetry: () => void }) {
+  return (
+    <Moldura volta={volta}>
+      <div className="folha px-5 py-8 text-center" role="alert">
+        <Marca className="mx-auto h-16 w-16 opacity-40" />
+        <h1 className="mt-4 text-3xl font-bold">Sem conexão com o servidor</h1>
+        <p className="mx-auto mt-2 max-w-sm text-apoio">
+          Não deu para carregar o orçamento agora. Confira a internet e tente de novo. Não precisa pedir outro link.
+        </p>
+        <button type="button" className="botao botao-acao mt-5" onClick={onRetry}>
+          Tentar de novo
+        </button>
+      </div>
+    </Moldura>
+  );
+}
+
 export function Indisponivel({ volta }: { volta: Volta }) {
   return (
     <Moldura volta={volta}>

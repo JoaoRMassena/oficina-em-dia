@@ -4,6 +4,8 @@ Frontend React 19, TypeScript, Vite e Tailwind CSS. Firebase Authentication aute
 
 O link público é um token de 32 caracteres gerado com `crypto.getRandomValues`. O documento privado guarda o contato; a consulta pública contém nome, veículo, diagnóstico e valores. A revogação é definitiva para o atendimento e bloqueia leitura pública da consulta e do histórico. A retificação de uma entrega indevida atualiza os dois registros de status no mesmo lote e acrescenta um evento, preservando os anteriores. Não há papéis internos separados nem rotina própria de backup ou descarte automático.
 
+Na consulta pública, "link inválido" só aparece quando o servidor responde: documento inexistente confirmado ou recusa das regras (revogação). Sem rede, o SDK do Firestore responde pelo cache vazio; a página mostra "Sem conexão" com um botão que reconecta e assina de novo, e uma lista de itens vazia vinda do cache é tratada como falha, nunca como orçamento sem itens.
+
 ## Organização da interface
 
 - `src/components/ficha/`, `consulta/`, `patio/`, `entrada/`: partes de cada tela; o estado fica em hooks (`useFicha`, `useConsulta`).

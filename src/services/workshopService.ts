@@ -1,7 +1,9 @@
 import {
   collection,
   deleteDoc,
+  disableNetwork,
   doc,
+  enableNetwork,
   getDoc,
   getDocs,
   onSnapshot,
@@ -14,6 +16,7 @@ import {
   type Unsubscribe,
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
+import { registroDeErro } from '../domain/erros';
 import { canPublishNextVersion, isExpired } from '../domain/proposalPolicy';
 import {
   computeItemTotalCents,
@@ -694,6 +697,8 @@ export function subscribePublicConsulta(
     onDecisions: (decisions: Record<number, VersionDecision>) => void;
     onTimeline: (events: TimelineEvent[]) => void;
     onMissingOrInvalid?: () => void;
+    /** O servidor não respondeu: nada se sabe sobre o link. */
+    onUnavailable?: () => void;
   }
 ): () => void {
   if (!VALIDATION_LIMITS.TOKEN_REGEX.test(token)) {
@@ -766,8 +771,14 @@ export function subscribePublicConsulta(
 
   const unsubConsulta = onSnapshot(
     doc(db, 'consultas', token),
+    // Sem rede o SDK responde "não existe" pelo cache vazio; os metadados avisam quando o servidor confirmar.
+    { includeMetadataChanges: true },
     (snap) => {
       if (!snap.exists()) {
+        if (snap.metadata.fromCache) {
+          callbacks.onUnavailable?.();
+          return;
+        }
         detachSubcollections();
         callbacks.onConsulta(null);
         callbacks.onMissingOrInvalid?.();
@@ -781,11 +792,14 @@ export function subscribePublicConsulta(
     },
     (error) => {
       detachSubcollections();
-      callbacks.onConsulta(null);
-      callbacks.onMissingOrInvalid?.();
-      if (error.code !== 'permission-denied') {
-        handleFirestoreError(error, OperationType.GET, `consultas/${token}`);
+      // Só a recusa das regras (link revogado) fala sobre o link; o resto é falha de carregamento.
+      if (error.code === 'permission-denied') {
+        callbacks.onConsulta(null);
+        callbacks.onMissingOrInvalid?.();
+        return;
       }
+      console.error(registroDeErro(error, OperationType.GET, `consultas/${token}`));
+      callbacks.onUnavailable?.();
     }
   );
 
@@ -802,6 +816,10 @@ export async function fetchVersionItems(
   const path = `consultas/${token}/versions/${versionNumber}/items`;
   try {
     const snap = await getDocs(collection(db, 'consultas', token, 'versions', String(versionNumber), 'items'));
+    // Toda versão tem itens: vazio vindo do cache é falta de rede, não orçamento vazio.
+    if (snap.metadata.fromCache && snap.empty) {
+      throw Object.assign(new Error('sem resposta do servidor'), { code: 'unavailable' });
+    }
     const items = snap.docs.map((d) => ({
       id: d.id,
       ...(d.data() as Omit<BudgetVersionItem, 'id'>),
@@ -811,6 +829,12 @@ export async function fetchVersionItems(
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, path);
   }
+}
+
+/** Encerra a espera entre tentativas do SDK e reconecta na hora. */
+export async function reconnect(): Promise<void> {
+  await disableNetwork(db);
+  await enableNetwork(db);
 }
 
 /** Somente leitura: diz se o serviço já começou, para distinguir um aditivo de uma nova proposta. */

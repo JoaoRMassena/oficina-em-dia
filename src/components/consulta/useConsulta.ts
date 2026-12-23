@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { podeDecidir } from '../../domain/decisao';
 import { isExpired } from '../../domain/proposalPolicy';
 import { criarTrava } from '../../domain/trava';
-import { fetchVersionItems, submitClientDecision, subscribePublicConsulta } from '../../services/workshopService';
+import { fetchVersionItems, reconnect, submitClientDecision, subscribePublicConsulta } from '../../services/workshopService';
 import type {
   BudgetVersion,
   BudgetVersionItem,
@@ -21,6 +21,8 @@ export function useConsulta(token: string) {
   const [versionItemsMap, setVersionItemsMap] = useState<Record<number, BudgetVersionItem[]>>({});
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  const [offline, setOffline] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   // Fluxo de confirmação antes de gravar
   const [pendingDecision, setPendingDecision] = useState<DecisionValue | null>(null);
@@ -34,27 +36,48 @@ export function useConsulta(token: string) {
   useEffect(() => {
     setLoading(true);
     setNotFound(false);
+    setOffline(false);
     setPendingDecision(null);
     setRejectionReason('');
     setActionError(null);
+    setLoadError(null);
 
-    const unsub = subscribePublicConsulta(token, {
-      onConsulta: (data) => {
-        setConsulta(data);
-        setLoading(false);
-        if (data) setNotFound(false);
-      },
-      onVersions: setVersions,
-      onDecisions: setDecisions,
-      onTimeline: setTimeline,
-      onMissingOrInvalid: () => {
-        setLoading(false);
-        setNotFound(true);
-      },
-    });
+    let active = true;
+    let unsub = () => {};
+    const subscribe = () => {
+      if (!active) return;
+      unsub = subscribePublicConsulta(token, {
+        onConsulta: (data) => {
+          setConsulta(data);
+          setLoading(false);
+          if (data) {
+            setNotFound(false);
+            setOffline(false);
+          }
+        },
+        onVersions: setVersions,
+        onDecisions: setDecisions,
+        onTimeline: setTimeline,
+        onMissingOrInvalid: () => {
+          setLoading(false);
+          setOffline(false);
+          setNotFound(true);
+        },
+        onUnavailable: () => {
+          setLoading(false);
+          setOffline(true);
+        },
+      });
+    };
+    // Numa nova tentativa, reconecta antes de assinar de novo.
+    if (attempt > 0) void reconnect().finally(subscribe);
+    else subscribe();
 
-    return () => unsub();
-  }, [token]);
+    return () => {
+      active = false;
+      unsub();
+    };
+  }, [token, attempt]);
 
   useEffect(() => {
     let active = true;
@@ -110,11 +133,12 @@ export function useConsulta(token: string) {
     : false;
 
   return {
-    consulta, loading, notFound, decisions, timeline, versionItemsMap, versao, vencida, itens, podeResponder, now,
+    consulta, loading, notFound, offline, decisions, timeline, versionItemsMap, versao, vencida, itens, podeResponder, now,
     anteriores: versions.filter((v) => v.versionNumber !== consulta?.currentVersion),
     execucaoIniciada: timeline.some((e) => e.type === 'EXECUCAO_INICIADA'),
     pendingDecision, setPendingDecision, rejectionReason, setRejectionReason, submitting, actionError, loadError,
     confirmar,
+    retry: () => setAttempt((n) => n + 1),
   };
 }
 
