@@ -1,0 +1,125 @@
+/* Parede de oficina pintada em duas alturas: chapa em cima, barrado petróleo embaixo. */
+.parede {
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr) 1.25rem;
+  grid-template-rows: auto auto auto;
+  align-content: start;
+}
+
+.parede > * {
+  grid-column: 2;
+  min-width: 0;
+}
+
+.parede-texto {
+  grid-row: 1;
+  padding: 2rem 0 2.25rem;
+}
+
+.parede-ficha {
+  grid-row: 2;
+  z-index: 1;
+  width: 100%;
+  max-width: 34rem;
+  justify-self: center;
+  margin-bottom: -5rem;
+}
+
+.parede > .parede-barrado {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  background: var(--color-petroleo);
+  /* filete pintado acima do barrado */
+  border-top: 10px solid var(--color-chapa);
+  box-shadow: 0 -4px 0 var(--color-petroleo);
+}
+
+.parede-publicos {
+  grid-row: 3;
+  z-index: 1;
+  padding: 8rem 0 3rem;
+  color: var(--color-superficie);
+}
+
+@media (min-width: 1024px) {
+  .parede {
+    grid-template-columns: minmax(2rem, 1fr) minmax(0, 31rem) 4rem minmax(0, 34rem) minmax(2rem, 1fr);
+    grid-template-rows: minmax(27rem, 1fr) minmax(15rem, auto);
+  }
+
+  .parede > .parede-texto {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
+  }
+
+  .parede > .parede-ficha {
+    grid-column: 4;
+    grid-row: 1 / span 2;
+    align-self: center;
+    margin: 0;
+    padding: 1.5rem 0 3rem;
+  }
+
+  .parede > .parede-barrado {
+    grid-row: 2;
+  }
+
+  .parede > .parede-publicos {
+    grid-column: 2;
+    grid-row: 2;
+    padding: 3rem 0;
+  }
+}
+
+.ficha-exemplo {
+  position: relative;
+  border: 1px solid #9fb0ac;
+  border-radius: 4px;
+  background: var(--color-superficie);
+  box-shadow: 10px 10px 0 rgb(11 42 46 / 0.18);
+  padding: 2.25rem 1rem 1.25rem;
+}
+
+@media (min-width: 640px) {
+  .ficha-exemplo {
+    padding: 2.5rem 1.75rem 1.75rem;
+  }
+}
+
+.ficha-presilha {
+  position: absolute;
+  top: -14px;
+  left: 50%;
+  width: 120px;
+  transform: translateX(-50%);
+}
+
+.ficha-item {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.2rem 0;
+}
+
+.ficha-pontos {
+  flex: 1;
+  min-width: 1rem;
+  border-bottom: 2px dotted #9fb0ac;
+}
+
+.ficha-etiqueta {
+  margin-left: auto;
+  margin-right: -0.25rem;
+}
+
+@media (max-width: 639px) {
+  .ficha-etiqueta {
+    width: 9.25rem;
+    margin-right: -0.75rem;
+  }
+
+  .ficha-etiqueta .font-display {
+    font-size: 2.75rem;
+  }
+}

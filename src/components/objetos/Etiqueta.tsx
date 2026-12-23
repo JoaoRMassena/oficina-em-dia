@@ -18,7 +18,7 @@ export function Etiqueta({ publicadaEm, agora, oficina, variante = 'adesivo', cl
   if (variante === 'mini') {
     return (
       <span
-        className={`inline-block overflow-hidden rounded-sm border bg-superficie text-center ${vencida ? 'border-[#5f6b6d] text-[#4d595b]' : 'border-petroleo'} ${className}`}
+        className={`inline-block overflow-hidden whitespace-nowrap rounded-sm border bg-superficie text-center ${vencida ? 'border-[#5f6b6d] text-[#4d595b]' : 'border-petroleo'} ${className}`}
       >
         <span className={`block h-1.5 ${vencida ? 'bg-[#5f6b6d]' : 'bg-petroleo'}`} />
         <span className="block px-2 font-display text-lg font-bold leading-tight tabular-nums">

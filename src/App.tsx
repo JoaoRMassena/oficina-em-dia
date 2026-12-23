@@ -202,7 +202,7 @@ function AppShell() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
+    <div className="flex min-h-screen flex-col">
       <Header
         isSignedIn={Boolean(user)}
         activeSection={showSettingsModal ? 'oficina' : 'atendimentos'}
@@ -222,8 +222,9 @@ function AppShell() {
       />
 
       {!authReady ? (
-        <main className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-12">
-          <div className="h-48 bg-white border border-slate-200 rounded-xl animate-pulse" />
+        <main role="status" className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6">
+          <span className="sr-only">Carregando</span>
+          <div className="h-3 max-w-md rounded-full bg-linha motion-safe:animate-pulse" />
         </main>
       ) : !user ? (
         <AuthGate onSignIn={handleSignIn} />

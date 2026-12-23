@@ -1,4 +1,6 @@
 import type { OrderStatus } from '../types/workshop';
+import { etapaDaVareta } from './progresso';
+import { isExpired } from './proposalPolicy';
 
 export type GrupoPatio = 'voce' | 'cliente' | 'servico' | 'pronto' | 'entregue';
 
@@ -39,4 +41,47 @@ const ACOES: Record<OrderStatus, string> = {
 
 export function proximaAcao(status: OrderStatus, vencido: boolean): string {
   return status === 'AGUARDANDO_APROVACAO' && vencido ? 'Publicar nova versão' : ACOES[status];
+}
+
+export type Sinal = 'neutro' | 'aprovado' | 'aguardando' | 'recusado';
+
+export interface DadosDaLinha {
+  status: OrderStatus;
+  /** Data da proposta vigente; só importa enquanto aguarda aprovação. */
+  publicadaEm: Date | null;
+  revogado: boolean;
+  /** O serviço já tinha começado quando a versão atual foi publicada (aditivo). */
+  execucaoIniciada: boolean;
+}
+
+const LEGENDAS: Record<OrderStatus, [string, Sinal]> = {
+  RASCUNHO: ['Rascunho, não enviado', 'neutro'],
+  AGUARDANDO_APROVACAO: ['Aguardando o cliente', 'aguardando'],
+  APROVADO: ['Aprovado pelo cliente', 'aprovado'],
+  RECUSADO: ['Recusado pelo cliente', 'recusado'],
+  EM_EXECUCAO: ['Em execução', 'neutro'],
+  PRONTO_ENTREGA: ['Pronto para retirada', 'neutro'],
+  ENTREGUE: ['Entregue', 'neutro'],
+};
+
+export function situarNoPatio({ status, publicadaEm, revogado, execucaoIniciada }: DadosDaLinha, agora: Date) {
+  const aguardando = status === 'AGUARDANDO_APROVACAO';
+  const vencido = aguardando && isExpired(publicadaEm, agora);
+  let grupo = grupoDoPatio(status, vencido);
+  let acao = proximaAcao(status, vencido);
+  let [legenda, sinal] = LEGENDAS[status];
+
+  if (execucaoIniciada && aguardando) legenda = 'Aditivo aguarda nova aprovação';
+  if (execucaoIniciada && status === 'RECUSADO') legenda = 'Aditivo recusado';
+  if (vencido) legenda = 'Proposta vencida';
+  if (revogado) {
+    legenda = 'Link revogado';
+    sinal = 'neutro';
+    if (aguardando || status === 'RECUSADO') {
+      grupo = 'voce';
+      acao = 'Ver ficha';
+    }
+  }
+
+  return { grupo, acao, legenda, sinal, vencido, etapa: etapaDaVareta(status, execucaoIniciada) };
 }
