@@ -3,7 +3,7 @@ import { Aviso } from '../Aviso';
 import type { Consulta } from './useConsulta';
 
 export function Servico({ d }: { d: Consulta }) {
-  const { consulta, versao, itens, loadError } = d;
+  const { consulta, versao, itens, loadError, retry } = d;
   return (
     <section className="folha mt-6 space-y-6 p-4 sm:p-6">
       <div>
@@ -19,7 +19,10 @@ export function Servico({ d }: { d: Consulta }) {
           {itens ? (
             <ItensOrcamento itens={itens} />
           ) : loadError ? (
-            <Aviso tom="recusado" papel="alert">{loadError}</Aviso>
+            <Aviso tom="recusado" papel="alert">
+              {loadError}
+              <button type="button" className="botao mt-3 block" onClick={retry}>Tentar de novo</button>
+            </Aviso>
           ) : (
             <p role="status" className="text-apoio">Carregando os itens...</p>
           )}
