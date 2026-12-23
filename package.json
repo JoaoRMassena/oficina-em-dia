@@ -11,7 +11,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit",
-    "test": "tsx --test tests/proposalPolicy.test.ts tests/config.test.ts tests/progresso.test.ts tests/placa.test.ts tests/patio.test.ts tests/validade.test.ts",
+    "test": "tsx --test tests/proposalPolicy.test.ts tests/config.test.ts tests/progresso.test.ts tests/placa.test.ts tests/patio.test.ts tests/validade.test.ts tests/erros.test.ts tests/perfil.test.ts tests/trava.test.ts tests/orcamento.test.ts tests/decisao.test.ts",
     "test:rules": "tsx --test tests/firestoreRules.test.ts",
     "test:rules:emulador": "npx -y firebase-tools@15 emulators:exec --project demo-oficina --only firestore \"npm run test:rules\""
   },

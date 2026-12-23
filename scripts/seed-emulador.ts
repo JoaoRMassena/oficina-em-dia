@@ -93,7 +93,7 @@ const CASOS: Caso[] = [
   },
   {
     etapa: 'rascunho', cliente: 'Célia Prates', carro: 'Renault Sandero 1.6', placa: 'PLQ4C82', ano: 2017,
-    relato: 'Motor falhando em marcha lenta.', diagnostico: 'Aguardando teste das bobinas.',
+    relato: 'Motor falhando em marcha lenta.', diagnostico: 'Uma bobina de ignição falhando em marcha lenta.',
     itens: [['PECA', 'Bobina de ignição', 1, 19000]],
   },
 ];
@@ -170,15 +170,25 @@ async function envelhecer(publicados: { order: ServiceOrder; idade: number }[]) 
   });
   await ambiente.withSecurityRulesDisabled(async (contexto) => {
     const admin = contexto.firestore();
-    const { collection: colecao, doc: documento, getDocs: listar, updateDoc } = await import('firebase/firestore');
+    const { collection: colecao, doc: documento, getDoc, getDocs: listar, updateDoc } = await import('firebase/firestore');
     for (const { order, idade } of publicados) {
       const data = Timestamp.fromMillis(Date.now() - idade * 86_400_000);
       await updateDoc(documento(admin, 'serviceOrders', order.id), { createdAt: data, updatedAt: data });
       const base = documento(admin, 'consultas', order.publicToken);
       await updateDoc(base, { createdAt: data, updatedAt: data });
-      for (const nome of ['versions', 'timeline']) {
+      if ((await getDoc(base)).data()?.decidedAt) await updateDoc(base, { decidedAt: data });
+      for (const nome of ['versions', 'decisions', 'timeline']) {
         const filhos = await listar(colecao(base, nome));
-        for (const filho of filhos.docs) await updateDoc(filho.ref, { createdAt: data });
+        // mantém a ordem em que tudo aconteceu, um minuto entre um registro e outro
+        const emOrdem = filhos.docs.sort(
+          (a, b) =>
+            a.data().createdAt.toMillis() - b.data().createdAt.toMillis() ||
+            Number(b.data().type === 'ATENDIMENTO_CRIADO') - Number(a.data().type === 'ATENDIMENTO_CRIADO'),
+        );
+        for (const [i, filho] of emOrdem.entries()) {
+          const quando = nome === 'versions' ? data : Timestamp.fromMillis(data.toMillis() + i * 60_000);
+          await updateDoc(filho.ref, { createdAt: quando });
+        }
       }
     }
   });

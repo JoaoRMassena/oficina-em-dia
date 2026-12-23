@@ -22,3 +22,12 @@ export function etapaDaVareta(status: OrderStatus, execucaoJaIniciada: boolean):
   const etapa = etapaAtual(status);
   return execucaoJaIniciada && etapa < 2 ? 2 : etapa;
 }
+
+/**
+ * Altura do óleo, em % da lâmina. As cinco marcas ficam em 10, 30, 50, 70 e 90;
+ * em execução o óleo passa da marca de Execução e para na metade do caminho até Pronto.
+ */
+export function nivelDaVareta(status: OrderStatus, execucaoJaIniciada: boolean): number {
+  const emServico = status === 'EM_EXECUCAO' || (execucaoJaIniciada && etapaAtual(status) <= 2);
+  return emServico ? 60 : etapaAtual(status) * 20 + 10;
+}

@@ -3,6 +3,8 @@ import { ETAPAS, type Etapa } from '../../domain/progresso';
 
 interface VaretaProps {
   etapa: Etapa;
+  /** Altura do óleo em % (nivelDaVareta); sem ela, o óleo para na marca da etapa. */
+  nivel?: number;
   variante?: 'completa' | 'curta';
   /** Troca o nome da etapa atual por "Recusado". */
   recusado?: boolean;
@@ -11,15 +13,15 @@ interface VaretaProps {
   className?: string;
 }
 
-export function Vareta({ etapa, variante = 'completa', recusado, legenda, className = '' }: VaretaProps) {
+export function Vareta({ etapa, nivel = etapa * 20 + 10, variante = 'completa', recusado, legenda, className = '' }: VaretaProps) {
   const curta = variante === 'curta';
   return (
     <div className={`vareta ${curta ? 'vareta--curta' : ''} ${className}`}>
       <div className="vareta-haste" aria-hidden="true">
         <div className="vareta-lamina">
-          <div className="vareta-oleo" style={{ '--nivel': `${etapa * 20 + 10}%`, width: 'var(--nivel)' } as CSSProperties} />
+          <div className="vareta-oleo" style={{ '--nivel': `${nivel}%` } as CSSProperties} />
           {ETAPAS.map((nome, i) => (
-            <span key={nome} className="vareta-marca" data-banhada={i <= etapa} style={{ left: `${i * 20 + 10}%` }} />
+            <span key={nome} className="vareta-marca" data-banhada={i * 20 + 10 <= nivel} style={{ left: `${i * 20 + 10}%` }} />
           ))}
         </div>
         {/* arame, vedação cônica de borracha e argola de puxar */}
@@ -44,6 +46,11 @@ export function Vareta({ etapa, variante = 'completa', recusado, legenda, classN
           </li>
         ))}
       </ol>
+      {!curta && (
+        <p className="vareta-resumo" aria-hidden="true">
+          Etapa {etapa + 1} de {ETAPAS.length}: <strong className={recusado ? 'text-recusado' : ''}>{recusado ? 'Recusado' : ETAPAS[etapa]}</strong>
+        </p>
+      )}
       {curta && legenda && <div className="mt-1 text-sm leading-tight">{legenda}</div>}
     </div>
   );

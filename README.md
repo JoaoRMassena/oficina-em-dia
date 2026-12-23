@@ -1,32 +1,62 @@
 # Oficina em Dia
 
-MVP web em português do Brasil para pequenas oficinas mecânicas independentes de Salvador unirem orçamento, aprovação do cliente e acompanhamento do serviço em um único link individual.
+[Português](README.pt-BR.md)
 
-## Arquitetura e Stack
-- **Frontend:** React 19 + TypeScript + Vite + Tailwind CSS v4
-- **Autenticação:** Firebase Authentication (Login com Google para a oficina; acesso do cliente sem login por token)
-- **Persistência:** Cloud Firestore (coleções isoladas por oficina + consulta pública token-gated)
-- **Regras de Segurança:** `firestore.rules` (validado com `@firebase/eslint-plugin-security-rules`)
-- **Banco:** `(default)`, ou um banco nomeado informado por variável de ambiente (ver `docs/setup.md`).
+A web app for small independent car repair shops in Brazil: one private link per job, where the car owner reads the estimate, approves or declines it, and follows the repair. The interface is in Brazilian Portuguese.
 
-## Estrutura de Coleções Firestore
-- `/workshops/{uid}`: perfil privado da oficina (nome e bairro).
-- `/serviceOrders/{orderId}`: ficha privada do atendimento (contém `clientContact`, restrito ao `ownerUid`) e subcoleção `draftItems`.
-- `/consultas/{token}`: espelho público acessível apenas via `get` com token longo não adivinhável (24–64 caracteres), sem expor contatos privados (`clientContact`).
-  - `/versions/{versionId}` e `/items/{itemId}`: versões imutáveis publicadas (`v1`, `v2`, ...).
-  - `/decisions/{versionId}`: decisão única e imutável vinculada exatamente à versão vigente.
-  - `/timeline/{eventId}`: histórico cronológico append-only com `serverTimestamp()`.
+It started as an individual academic project. The address published back then still shows the old design.
 
-Cada versão vale sete dias. O mesmo link mostra a versão atual e o histórico; a decisão sobre uma versão anterior ou vencida é bloqueada também no Firestore. Recusa, vencimento ou serviço adicional durante a execução permitem publicar nova versão, que exige aprovação própria. A oficina pode revogar definitivamente o link; para compartilhar outra proposta após revogação, cria um novo atendimento.
+![The shop publishes an estimate, the owner approves it on a phone and the dipstick rises](docs/screenshots/approval-flow.gif)
 
-## Como testar (5 passos)
-1. **Criar orçamento (v1):** Acesse a aplicação, faça login com Google, clique em **Novo atendimento** (ou **Gerar exemplo fictício**), informe relato/diagnóstico e adicione linhas de peças e serviços. Clique em **Publicar orçamento v1**.
-2. **Abrir link do cliente em outro navegador:** Copie o link gerado (`/consulta/<token>`) e abra em uma aba anônima ou em outro dispositivo/celular (sem login).
-3. **Recusar v1:** Na visão do cliente, clique em **RECUSAR v1**, informe um motivo opcional e confirme. Verifique que um segundo voto na mesma versão fica bloqueado.
-4. **Criar v2 e aprovar:** No painel da oficina, ajuste os itens mantendo v1 e sua recusa preservadas e clique em **Publicar orçamento v2**. No link do cliente, veja a nova proposta `v2` e clique em **APROVAR v2** + confirmar.
-5. **Registrar execução e entrega:** Na oficina, clique em **Iniciar execução do serviço** (bloqueado antes da aprovação), depois avance para **Pronto para entrega**. Informe o nome e o vínculo de quem retirou o veículo, confirme o operador e registre a entrega. Se marcou a entrega por engano, informe o motivo e volte a Pronto para entrega sem apagar o histórico. A linha do tempo continua visível no link do cliente.
+## What it does
 
-Para verificar as exceções, tente decidir uma versão vencida ou antiga, publicar um aditivo durante a execução e revogar um link de teste. Use somente dados fictícios.
+- The shop signs in with Google, registers the car, lists parts and services and publishes a numbered estimate.
+- The owner opens the link with no account. Each version is frozen, valid for seven days and answered once.
+- A refusal, an expired version or extra work found during the repair requires a new version and a new approval.
+- After approval the shop records start, ready and delivery, including who picked up the car. A delivery recorded by mistake can be corrected without erasing history.
+- The shop can revoke a link.
 
-## Preparação, emuladores e publicação
-Veja `docs/setup.md`.
+## The interface
+
+Three objects from the garage carry the information:
+
+- **Dipstick**: the progress of the job, from estimate to delivery. It never drops when extra work is waiting for approval.
+- **License plate**: how a car is identified, in the Mercosul or the older Brazilian format.
+- **Oil-change sticker**: how long the estimate is still valid.
+
+| Yard: what needs attention first | What the car owner sees |
+| --- | --- |
+| ![Yard with jobs grouped by next action](docs/screenshots/yard.png) | ![Client view on a phone](docs/screenshots/client-view.png) |
+| ![Service order with a single next step](docs/screenshots/service-order.png) | ![Expired estimate](docs/screenshots/client-view-expired.png) |
+
+![Sign-in page](docs/screenshots/entrance.png)
+
+All names, cars and values in the screenshots are fictional.
+
+## Stack
+
+React 19, TypeScript, Vite, Tailwind CSS 4, Firebase Authentication and Cloud Firestore. Access control lives in `firestore.rules`: each shop reads only its own jobs, and the public document is reachable only by `get` with a long unguessable token.
+
+## Run it locally
+
+Requires Node 22 or later and Java 21 (for the emulators). No Firebase project is needed.
+
+```bash
+npm install
+npm run dev:emulador   # Auth and Firestore emulators plus Vite at http://localhost:3000
+npm run seed           # in a second terminal: fictional jobs
+```
+
+In the emulator sign-in popup choose `oficina@demo.test`. The popup loads a script from `apis.google.com`, so signing in needs an internet connection; the data stays in the emulator.
+
+## Checks
+
+```bash
+npm run lint
+npm test
+npm exec -- eslint firestore.rules
+npm run test:rules:emulador
+npm run build
+```
+
+Real Firebase setup and publishing are described in [`docs/setup.md`](docs/setup.md) (in Portuguese), along with [architecture](docs/architecture.md) and [design](docs/design.md).
